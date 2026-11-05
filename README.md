@@ -1,50 +1,114 @@
-📌 1. Proje Konusu
-Projenin Adı: Akademik Duyuru ve İletişim Otomasyon Sistemi
+# 🎓 KampüsAcil - Öğretmen & Öğrenci Doğrudan Ders Haberleşme Portalı
 
-Proje Konusu: Üniversite bünyesindeki akademisyenlerin, verdikleri derslere kayıtlı öğrencilere ders iptali, sınav saati değişikliği, kaynak paylaşımı ve acil durum duyurularını tek bir panel üzerinden anlık ve otomatik olarak (E-posta, Web Bildirimi) ulaştırabileceği web tabanlı bir iletişim platformunun geliştirilmesidir.
+> **Üniversitelerde son dakika ders iptallerinin, derslik ve saat değişikliklerinin temsilci zincirinde kaybolmadan; yalnızca o dersi alan öğrencilere anında ulaştırılmasını sağlayan modern, sunucusuz ve saf web teknolojileriyle geliştirilmiş haberleşme sistemi.**
 
-🎯 2. Proje Amacı
-Projenin temel amacı; üniversite içerisindeki hoca-öğrenci iletişimini dijitalleştirerek hızlandırmak, ders iptali veya sınıf değişikliği gibi zaman kritik durumlarda yaşanan bilgi gecikmelerini ve mağduriyetleri ortadan kaldırmaktır. Klasik panolara asılan veya manuel e-posta gruplarıyla yürütülmeye çalışılan aksak iletişim süreçlerini, otomatize edilmiş ve güvenilir tek bir merkezi sistem altında toplamaktır.
+---
 
-🎯 3. Projenin Hedefleri
-Hızlı Bilgi Akışı: Ders iptali veya acil duyuruların 1 dakika içerisinde ilgili tüm öğrencilerin e-posta kutularına ve bildirim panellerine ulaşmasını sağlamak.
+## 📌 1. Çözülen Problem ve Projenin Amacı
 
-Gereksiz İş Yükünü Azaltmak: Akademisyenlerin yüzlerce öğrenciye tek tek veya manuel mail gruplarıyla ulaşma karmaşasına son vermek.
+Üniversite kampüslerinde yaşanan en kritik operasyonel problemlerden biri, öğretim üyelerinin yapacağı acil duyuruların (**Ders İptali**, **Saat Değişikliği**, **Derslik Değişikliği**) öğrencilere ulaşma sürecindeki aksaklıklardır:
+- **Temsilci Bağımlılığı:** Hocanın duyuruyu sınıf temsilcisine iletmesi, temsilcinin WhatsApp gruplarına yazması sürecinde mesajlar gecikmekte ya da kaybolmaktadır.
+- **Spam & Bilgi Kirliliği:** Ortak gruplardan veya genel panolardan yapılan duyurular, o dersi almayan yüzlerce öğrenciyi gereksiz yere rahatsız etmekte ve asıl ilgilileri tarafından gözden kaçabilmektedir.
 
-İletişim Mağduriyetlerini Önlemek: Öğrencilerin okula geldikten sonra dersin iptal olduğunu öğrenmesi gibi zaman ve emek kayıplarını engellemek.
+**KampüsAcil Çözümü:**
+Sistemde aracı temsilci bulunmaz. Öğretmen ve öğrenci kendi haftalık ders programı PDF belgelerini sisteme yükler. Sistem, **aynı ders koduna (`BLM201`, `MAT101` vb.) sahip olanları otomatik eşleştirir.** Öğretmen duyuru gönderdiğinde bu mesaj **sadece ve sadece o dersi alan öğrencilerin ekranına anında sesli ve görsel olarak ulaşır.**
 
-İzlenebilirlik ve İstatistik: Duyuruların kaç kişiye ulaştığını ve okuma oranlarını kayıt altına alarak iletişimin doğrulanabilirliğini sağlamak.
+---
 
-🔍 4. Projenin Kapsamı
-Kapsam İçi (Yapılacaklar):
-Kullanıcı & Rol Yönetimi: Akademisyen, Öğrenci ve Sistem Yöneticisi (Admin) rollerinin ve yetkilerinin tanımlanması.
+## 🚀 2. Hızlı Başlangıç & Canlı Sunum Senaryosu
 
-Ders & Şube Tanımlama: Akademisyenlerin kendi verdikleri dersleri ve bu derslere kayıtlı öğrenci listelerini sisteme aktarması.
+Sistemi tarayıcınızda test etmek veya sunumda hocaya canlı göstermek için aşağıdaki 4 adımı izleyebilirsiniz:
 
-Duyuru & Şablon Yönetimi: "Ders İptali", "Sınav Değişikliği", "Genel Duyuru" gibi kategorilere özel hazır e-posta şablonlarının sunulması.
+```
+[1. Sekme: Öğretmen Paneli]   ──(BroadcastChannel)──>   [2. Sekme: Öğrenci Paneli]
+  - Ders Programı PDF'i Yükle                              - Kendi Ders Programını Yükle
+  - Dersi Seç & Şablonla Gönder                            - Sadece Kendi Dersinin İkazını Al
+```
 
-E-Posta Bildirim Motoru: Arka planda çalışan asenkron e-posta gönderim altyapısıyla toplu maillerin spama düşmeden ve sistemi yavaşlatmadan iletilmesi.
+### Adım 1: Öğretmen Olarak Giriş Yapın & Programı Yükleyin
+1. Tarayıcınızda [`index.html`](file:///c:/Users/SALİHA%20NAZ/Desktop/KİŞİSEL/web-projesi/index.html) dosyasını açın.
+2. Karşılama ekranında **"Öğretmen Paneli"**ni seçin.
+3. PDF yükleme alanında elinizdeki üniversite ders programı PDF'ini seçin ya da doğrudan **"⚡ Örnek Programı Yükle"** butonuna basın.
+4. Sistemin belgeden ders kodlarını, günleri, saatleri ve derslikleri çıkarıp kartlar halinde dizdiğini göreceksiniz.
 
-Duyuru Paneli & Arşiv: Öğrencilerin geçmişe dönük tüm duyuruları ders bazlı filtreleyip görüntüleyebileceği kullanıcı arayüzü.
+### Adım 2: Yan Sekmede Öğrenci Olarak Giriş Yapın
+1. Tarayıcınızda yeni bir sekme açarak tekrar [`index.html`](file:///c:/Users/SALİHA%20NAZ/Desktop/KİŞİSEL/web-projesi/index.html) adresine gidin.
+2. Bu kez **"Öğrenci Paneli"**ne girin.
+3. Aynı şekilde öğrenci ders programını yükleyin (veya **"⚡ Örnek Programı Yükle"** deyin).
+4. Öğrencinin aldığı dersler sayfada listelenir ve dinleme modu aktif olur.
 
-Kapsam Dışı (Gelecek Aşamalarda Eklenebilecekler):
-Ücretli SMS API entegrasyonu (İlk etapta e-posta ve web bildirimi odaklıdır).
+### Adım 3: Canlı İptal / Değişiklik Duyurusu Gönderin
+1. Öğretmen sekmesine dönün.
+2. Duyuru yapılacak dersi seçin (Örn: `BLM201`).
+3. Hızlı şablon butonlarından birine (Örn: **`🛑 Ders İptali`** veya **`⏰ Saat Değişikliği`**) tıklayın; mesaj kutusu saniyeler içinde otomatik dolar.
+4. **"🚀 Bu Dersi Alan Öğrencilere Anında Gönder"** butonuna basın.
 
-Üniversite Öğrenci İşleri Otomasyonu (OBS) ile doğrudan canlı senkronizasyon (İkinci fazda API entegrasyonu olarak düşünülebilir).
+### Adım 4: Canlı İletim ve Okundu Teyidini İnceleyin
+1. Öğrenci sekmesine geçin (Sayfayı yenilemenize gerek yoktur):
+   - Çift tonlu uyarı zili çalar.
+   - Ekranın tepesinde renkli durum etiketiyle (`🛑 DERS İPTALİ`) duyuru kartı belirir.
+2. Öğrenci **"👁️ Okudum / Anladım"** butonuna basar.
+3. Öğretmen sekmesine döndüğünüzde ilgili duyurunun altındaki okundu sayacının (**"1 öğrenci okudu"**) anında güncellendiğini görürsünüz.
 
-🛠 5. Projenin Temel Özellikleri
-👨‍🏫 Akademisyen (Hoca) Modülü Özellikleri
-Tek Tıkla Acil Duyuru Gönderimi: Sadece dersi ve duyuru tipini seçerek saniyeler içinde tüm sınıfa bildirim atabilme.
+---
 
-Zamanlanmış Duyurular: İleri tarihli duyuru veya ödev hatırlatmalarını önceden planlama.
+## 🛠️ 3. Teknik Mimari ve Kullanılan Teknolojiler
 
-İletim ve Okundu İstatistikleri: Gönderilen duyurunun kaç öğrenciye ulaştığını gösteren grafiksel rapor paneli.
+Proje, herhangi bir Node.js, harici backend, veritabanı veya npm kurulumuna ihtiyaç duymadan **%100 saf istemci taraflı (Client-Side Vanilla JS)** standartlarıyla çalışır:
 
-👨‍🎓 Öğrenci Modülü Özellikleri
-Kişiselleştirilmiş Akış Paneli: Sadece kayıtlı olunan derslere ait duyuruları ve ders iptallerini görme.
+| Teknoloji / API | Görevi ve Sistemdeki Yeri |
+| :--- | :--- |
+| **HTML5 & Modern CSS3** | Tamamen duyarlı (responsive), resmi üniversite standartlarında, mobil ve masaüstü uyumlu kullanıcı arayüzü. |
+| **Mozilla PDF.js (v3.11)** | İstemci tarafında PDF glif ve metin katmanlarını tarayarak sunucusuz OCR/metin çıkarımı sağlar. |
+| **Doğal Dil & Regex Ayrıştırıcı** | Ham PDF metninden ders kodlarını (`BLM201`), günleri, başlangıç/bitiş saatlerini ve amfileri çözer. |
+| **BroadcastChannel API** | Çift sekme arasında WebSocket sunucusuna ihtiyaç duymadan gerçek zamanlı çift yönlü haberleşme kurar. |
+| **Web Audio API** | Harici ses dosyası indirmeden sentetik çift tonlu (880 Hz & 1174.66 Hz) anlık ikaz sesi üretir. |
+| **Web Storage (localStorage)** | Derslerin, gönderilen duyuruların ve okundu onaylarının tarayıcı kapatılsa dahi yerel bellekte korunmasını sağlar. |
 
-Mobil Uyumlu E-Posta Şablonları: Akıllı telefonlardan kolayca okunabilir, kritik bilgilerin (örn. iptal tarihi/saati) vurgulandığı e-posta bildirimleri.
+---
 
-Duyuru Filtreleme ve Arama: Tarih, ders adı veya duyuru kategorisine göre geçmiş bildirimlerde arama yapabilme.
+## ⚡ 4. Hızlı Mesaj Şablonları
 
-ola saklama ve rol tabanlı yetkilendirme (RBAC) güvenlik mimarisi.
+Öğretmenlerin ders öncesi telaşında uzun cümleler yazmasına gerek kalmadan tek tıkla dolan ve öğrenci tarafında renk kodlarıyla ayrışan şablonlar:
+
+| Şablon Türü | Otomatik Doldurulan Mesaj Metni | Öğrenci Ekranı Görünümü |
+| :--- | :--- | :--- |
+| **`🛑 Ders İptali`** | *"Bugünkü dersimiz sağlık raporum sebebiyle iptal edilmiştir. Telafi dersi tarihi daha sonra duyurulacaktır."* | Kırmızı renkli `🛑 DERS İPTALİ` rozeti |
+| **`⏰ Saat Değişikliği`** | *"Bugünkü dersimizin başlangıç saati 14:00 olarak güncellenmiştir. Lütfen zamanında hazır bulununuz."* | Mor renkli `⏰ SAAT DEĞİŞTİ` rozeti |
+| **`🏢 Derslik Değişikliği`** | *"Bugünkü dersimiz Amfi-1 yerine Bilgisayar Laboratuvarı-2 dersliğinde yapılacaktır."* | Turuncu renkli `🏢 DERSLİK DEĞİŞTİ` rozeti |
+| **`📢 Acil Duyuru`** | *"Dersimiz, sınav hazırlığı ve proje teslimi hakkında önemli bir bilgilendirme yapılmıştır."* | Mavi renkli `📢 ACİL DUYURU` rozeti |
+
+---
+
+## 📱 5. Mobil ve Tablet Uyumluluğu
+
+- **Yatay Kaydırılabilir Şablonlar:** Küçük telefon ekranlarında şablon butonları alt alta yığılmaz; parmakla sağa-sola akıcı kaydırılabilen yatay çip listesi (`overflow-x: auto`) olarak görünür.
+- **Tek Sütunlu Ders Akışı:** Ders kartları ve bildirimler mobil görünümde tam genişlikte okunabilir bloklara dönüşür.
+- **Dokunmatik Alan Standartları:** Tüm tıklanabilir buton ve kontroller mobil erişilebilirlik gereği en az 44px dokunma yüksekliğine sahiptir.
+
+---
+
+## 🔒 6. Veri Güvenliği ve KVKK / GDPR Uyumu
+
+1. **Gizlilik Odaklı Tasarım (Privacy by Design):** Kullanıcıların yüklediği ders programı PDF'leri hiçbir harici uzak sunucuya veya üçüncü taraf bulut servisine aktarılmaz; tüm okuma kullanıcının kendi tarayıcısında gerçekleşir.
+2. **XSS Koruması:** Kullanıcı tarafından girilen serbest duyuru metinleri arayüze basılmadan önce `escapeHTML()` sanitizasyonundan geçirilir; kötü niyetli script çalıştırma riskleri bertaraf edilir.
+3. **Sıfır İzinsiz Erişim:** Öğretmen ve Öğrenci panelleri kilitlidir; bir role girildiğinde diğeri görüntülenemez, yalnızca güvenli çıkış yapılabilir.
+
+---
+
+## 📂 7. Dosya ve Dizin Yapısı
+
+```
+web-projesi/
+├── index.html       # Sadeleştirilmiş, semantik ve mobil uyumlu tek sayfa uygulama (SPA)
+├── style.css        # Kurumsal tasarım sistemi, animasyonlar ve mobil medya sorguları
+├── app.js           # Açıklamalı JavaScript motoru (PDF okuma, Regex parser, Broadcast, UI)
+├── AI_LOG.md        # Akademik düzeyde Yapay Zeka Geliştirme Süreç Raporu
+├── README.md        # Proje kullanım kılavuzu ve teknik mimari dokümantasyonu
+└── verify.py        # ID bağlantılarını ve sözdizimi dengesini denetleyen doğrulama testi
+```
+
+---
+
+## 👨‍💻 Geliştirici Notu
+Proje, kullanıcı deneyimi ilkeleri gözetilerek; karmaşık ve gereksiz butonlardan arındırılmış, doğrudan üniversite kampüslerinin ihtiyacına cevap veren yalın bir mimariyle tamamlanmıştır.
