@@ -1,0 +1,114 @@
+# 🎓 KampüsAcil - Yapay Zeka Destekli Geliştirme ve Süreç Günlüğü (AI Development Log)
+
+**Proje Adı:** KampüsAcil - Öğretmen & Öğrenci Doğrudan Ders Haberleşme ve Anlık Duyuru Sistemi  
+**Teknoloji Yığını:** Saf HTML5, CSS3, Vanilla JavaScript (İstemci Taraflı / Sunucusuz Mimari)  
+**Tarih:** Güz Dönemi 2026  
+**Doküman Türü:** Yapay Zeka Eşliğinde Yazılım Geliştirme & Mühendislik Süreç Raporu  
+
+---
+
+## 📌 1. Yönetici Özeti ve Proje Amacı
+
+Üniversite kampüslerinde yaşanan en büyük iletişim problemlerinden biri; ders iptali, derslik değişikliği veya son dakika sınav duyurularının **temsilci zincirlerinde kaybolması** ya da **dersi almayan öğrencilere gereksiz bildirim (spam) gitmesidir.**
+
+Bu projede, harici bir sunucu veya veritabanı maliyetine girmeden; doğrudan tarayıcı üzerinde çalışan modern web standartları (`BroadcastChannel API`, `Mozilla PDF.js`, `Web Audio API`, `localStorage`) kullanılarak **iki taraflı doğrudan eşleşme mimarisi** tasarlanmıştır:
+1. **Öğretmen** kendi haftalık ders programı PDF'ini sisteme yükler; sistem dersleri, günleri, saatleri ve derslikleri otomatik ayrıştırır.
+2. **Öğrenci** kendi ders programı PDF'ini yükler; sistem aldığı dersleri tespit eder.
+3. Öğretmen seçtiği bir derse duyuru/iptal gönderdiğinde, bildirim **sadece ve sadece o dersi alan öğrencilerin ekranına anında sesli ve görsel olarak ulaşır.**
+
+Bu doküman, söz konusu sistemin yapay zeka (AI) destekli eşli programlama (pair-programming) yöntemiyle adım adım nasıl modellendiğini, geliştirildiğini ve optimize edildiğini kayıt altına almaktadır.
+
+---
+
+## 🧭 2. Yapay Zeka ile Geliştirme Süreci ve İterasyon Aşamaları
+
+Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka iş birliğine dayalı **5 temel iterasyon** üzerinden yürütülmüştür:
+
+```
+[İterasyon 1: İhtiyaç Analizi] ➔ [İterasyon 2: Ayrık Mimari] ➔ [İterasyon 3: PDF OCR & Parser] ➔ [İterasyon 4: UX Sadeleştirme] ➔ [İterasyon 5: Mobil & Profesyonelleşme]
+```
+
+### İterasyon 1: Temsilcisiz İletişim ve Problem Tespiti
+- **Kullanıcı İhtiyacı:** *"Sınıf temsilcisi olmasın, hocanın paneli doğrudan o dersi alan öğrencilere bağlansın."*
+- **Yapay Zeka Çözümü:** Temsilci bağımlılığı kaldırılarak ders bazlı `classId` ve `courseCode` ilişkisel eşleşme algoritması kuruldu.
+
+### İterasyon 2: Rol İzolasyonu ve Güvenli Ekran Ayrımı
+- **Kullanıcı İhtiyacı:** *"Öğrenci ile öğretmenin panelini ayırmak istiyorum; hoca seçildiyse öğrenci ekranına, öğrenci seçildiyse hoca ekranına geçiş olmasın."*
+- **Yapay Zeka Çözümü:** İki rolün UI görünümleri birbirinden izole edildi (`#screen-instructor` ve `#screen-student`). Rol geçişleri yalnızca güvenli "Çıkış Yap" eylemi ile sınırlandırıldı ve URL hash tabanlı yönlendirme (`#ogretmen`, `#ogrenci`) kuruldu.
+
+### İterasyon 3: İstemci Taraflı PDF Okuma ve Otomatik Ayrıştırma
+- **Kullanıcı İhtiyacı:** *"Ders programı PDF şeklinde yüklensin, oradan yapay zeka dersleri çıkarsın, programı oluştursun."*
+- **Yapay Zeka Çözümü:** Tarayıcıda harici backend olmadan PDF metin katmanlarını okuyan **Mozilla PDF.js** kütüphanesi entegre edildi. Ham metin üzerinde çalışan heuristik ve Regex tabanlı doğal dil ayrıştırıcısı (`AIPdfExtractor`) geliştirildi.
+
+### İterasyon 4: Kullanıcı Deneyimi (UX) Sadeleştirmesi
+- **Kullanıcı İhtiyacı:** *"Arayüz çok karışık, gereksiz butonlar var; sadece hocanın programına göre dersler şekillensin, öğrencinin programına göre şekillensin, aynı derse mesaj atılsın."*
+- **Yapay Zeka Çözümü:** Zaman simülatörleri, karmaşık kılavuzlar ve form kalabalığı çöpe atıldı. Arayüz; **1. PDF Yükleme ➔ 2. Hızlı Şablonla Mesaj Seçimi ➔ 3. Canlı Bildirim** olmak üzere 3 yalın adıma indirgendi.
+
+### İterasyon 5: Kurumsal Görünüm ve %100 Mobil Uyumluluk
+- **Kullanıcı İhtiyacı:** *"Robot emojileri kalksın, daha profesyonel olsun ve mobile tam uygun olsun."*
+- **Yapay Zeka Çözümü:** Robot ve oyuncakvari emojiler kurumsal üniversite SVG ikonları ve banka/portal düzeyinde zarif spinner yükleme halkalarıyla değiştirildi. Telefondan erişim için yatay kaydırılabilir dokunmatik şablonlar ve tek sütunlu duyarlı (responsive) grid sistemi uygulandı.
+
+---
+
+## ⚙️ 3. Teknik Mimari ve Geliştirilen Algoritmalar
+
+### 3.1. İstemci Taraflı PDF Metin Çıkarma (`AIPdfExtractor.extractTextFromFile`)
+Sunucuya dosya göndermeden, kullanıcının cihazında (client-side) çalışan Mozilla PDF.js motoru kullanılmıştır:
+- Yüklenen dosya `ArrayBuffer` olarak okunur.
+- PDF sayfaları döngüye alınarak `getTextContent()` ile glif ve metin blokları toplanır.
+- Koordinat dönüşümleri (`transform[5]`) incelenerek satır atlamaları ve tablo düzeni korunarak ham metin sentezlenir.
+
+### 3.2. Heuristik ve Regex Tabanlı Ders Ayrıştırma Algoritması (`AIPdfExtractor.parseSchedule`)
+Üniversite ders programlarındaki farklı şablonları yakalayabilen dinamik bir kural motoru geliştirilmiştir:
+- **Gün Tespiti:** `Pazartesi|Pzt`, `Salı|Sal`, `Çarşamba|Çar`, `Perşembe|Per`, `Cuma|Cum` ifadeleri yakalanır.
+- **Zaman Tespiti:** `(\d{1,2})[:.](\d{2})` deseni ile ders başlangıç ve bitiş saatleri (Örn: `09:00 - 11:50`) çözümlenir.
+- **Ders Kodu Tespiti:** `\b([A-ZÇĞİÖŞÜ]{2,5}\s*[-]?\s*\d{3,4}[A-Z]?)\b` ifadesi ile `BLM201`, `MAT101`, `CENG 201` gibi üniversite kodları tokenize edilir.
+- **Derslik Tespiti:** `Amfi[- ]?\d*`, `Lab[- ]?\d*`, `D[- ]?\d{2,4}` desenleriyle fiziksel mekan ayrıştırılır.
+
+### 3.3. Spam Engelleme ve Birebir Eşleşme Matrisi (`UI.renderStudentFeed`)
+Sistemde öğrencilerin ders harici mesajlarla rahatsız edilmesini engellemek için **İstemci Taraflı Filtreleme Matrisi** uygulanmıştır:
+$$\text{Görüntülenebilir Duyurular} = \{ n \in \text{State.notices} \mid n.\text{courseCode} \in \text{State.studentEnrollments} \}$$
+Öğrencinin PDF'inden çıkarılan ders kodları haricindeki hiçbir hocanın bildirimi öğrencinin ekranına düşmez ve bildirim sesi çalmaz.
+
+### 3.4. Sunucusuz Çift Sekme Gerçek Zamanlı Senkronizasyon (`RealtimeSync`)
+Backend API / WebSocket sunucusu gereksinimini ortadan kaldırmak için modern web standardı olan `BroadcastChannel API` kullanılmıştır:
+- Öğretmen duyuru gönderdiğinde `channel.postMessage({ type: 'NEW_NOTICE', payload })` yayınlanır.
+- Yan sekmede açık olan öğrenci paneli bu mesajı dinler, `State` güncellenir ve arayüz sayfa yenilemesi olmadan (DOM manipülasyonu ile) saniyeler içinde yeni kartı ekrana basar.
+
+### 3.5. Web Audio API ile Sentetik Uyarı Sesi (`SoundEngine`)
+Ağ üzerinden harici bir `.mp3` veya `.wav` dosyası indirmek yerine, tarayıcının ses sentezleyicisi üzerinden **çift tonlu sinüs dalgası** üretilmiştir:
+- 1. Frekans: `880 Hz` (A5 notası - 0.35 saniye)
+- 2. Frekans: `1174.66 Hz` (D6 notası - 0.50 saniye)
+Bu yöntemle ses sıfır gecikmeyle (zero-latency) ve %100 çevrimdışı çalınabilmektedir.
+
+---
+
+## 🎨 4. Kullanıcı Deneyimi (UX) ve Hızlı Mesaj Şablonları
+
+Öğretmenlerin ders öncesi acil durumlarda uzun uzun metin yazarak vakit kaybetmemesi amacıyla tek tıkla dolan akıllı şablonlar tasarlanmıştır:
+
+| Şablon Türü | Otomatik Doldurulan Mesaj Taslağı | Öğrenci Ekranındaki Görsel Etiket |
+| :--- | :--- | :--- |
+| **🛑 Ders İptali** | *"Bugünkü dersimiz sağlık raporum sebebiyle iptal edilmiştir. Telafi dersi tarihi daha sonra duyurulacaktır."* | Kırmızı `🛑 DERS İPTALİ` Rozeti |
+| **⏰ Saat Değişikliği** | *"Bugünkü dersimizin başlangıç saati 14:00 olarak güncellenmiştir. Lütfen zamanında hazır bulununuz."* | Mor `⏰ SAAT DEĞİŞTİ` Rozeti |
+| **🏢 Derslik Değişikliği** | *"Bugünkü dersimiz Amfi-1 yerine Bilgisayar Laboratuvarı-2 dersliğinde yapılacaktır."* | Turuncu `🏢 DERSLİK DEĞİŞTİ` Rozeti |
+| **📢 Acil Duyuru** | *"Dersimiz, sınav hazırlığı ve proje teslimi hakkında önemli bir bilgilendirme yapılmıştır."* | Mavi `📢 ACİL DUYURU` Rozeti |
+
+---
+
+## 🔒 5. Veri Gizliliği, Güvenlik ve KVKK / GDPR Uyumu
+
+Bu mimaride yapay zekanın sağladığı en önemli avantajlardan biri **Veri Gizliliği Odaklı Tasarım (Privacy by Design)** ilkesidir:
+1. **Sıfır Sunucu İletimi:** Yüklenen ders programı PDF'leri hiçbir harici bulut sunucusuna veya üçüncü taraf API'ye gönderilmez. Tüm OCR ve metin tarama işlemi kullanıcının kendi tarayıcısında (Local Sandbox) gerçekleşir.
+2. **Kişisel Verilerin Korunması:** Öğrencinin aldığı dersler ve kimlik bilgileri sadece cihazın kendi yerel belleğinde (`localStorage`) tutulur.
+3. **XSS Güvenliği:** Öğretmen tarafından girilen tüm serbest metinler arayüze basılmadan önce `escapeHTML()` sanitizasyon filtresinden geçirilerek HTML enjeksiyonları önlenir.
+
+---
+
+## 📊 6. Sonuç ve Proje Çıktıları
+
+Yapay zeka eşliğinde geliştirilen bu projede:
+- Üniversite derslik ve hoca-öğrenci iletişimindeki kopukluklar giderilmiştir.
+- Karmaşık veritabanı ve sunucu kurulumlarına ihtiyaç duyulmadan, tamamen saf web teknolojileriyle kurumsal standartta çalışan bir platform üretilmiştir.
+- Hem masaüstü hem de mobil cihazlarda kusursuz çalışan, erişilebilir ve modern bir kullanıcı arayüzü elde edilmiştir.
+

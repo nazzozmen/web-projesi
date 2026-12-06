@@ -1,0 +1,1122 @@
+/**
+ * ============================================================================
+ * KAMPÜSACİL - AÇIKLAMALI JAVASCRIPT ÇEKİRDEK MOTORU (Vanilla JS)
+ * Öğretmen & Öğrenci Doğrudan Ders Programı Eşleşmesi ve Anlık Haberleşme
+ * 
+ * BU DOSYA ARAYÜZDE NE İŞE YARIYOR?
+ * 1. Rol Yönetimi: Giriş ekranı, Öğretmen Paneli ve Öğrenci Paneli geçişlerini sağlar.
+ * 2. PDF & Ders Ayrıştırma: Yüklenen PDF belgesini okur, gün/saat/ders kodunu çıkarır.
+ * 3. Hızlı Şablonlar: İptal, Saat ve Derslik butonlarına basınca metni otomatik doldurur.
+ * 4. Çift Sekme Canlı İletişim: Hoca bir sekmeden gönderince, öğrenci sekmesine anında düşürür.
+ * 5. Ses Motoru: Öğrenciye yeni bir duyuru geldiğinde sentetik uyarı zili çalar.
+ * ============================================================================
+ */
+
+(function () {
+  'use strict';
+
+  // ==========================================================================
+  // 1. UYGULAMA DURUMU (APPLICATION STATE)
+  // Arayüzdeki tüm dinamik verilerin (dersler, duyurular, roller) anlık hafızasıdır.
+  // ==========================================================================
+  const State = {
+    // Aktif rol: 'instructor' (Öğretmen), 'student' (Öğrenci) veya null (Giriş ekranı)
+    // Arayüzde hangi ekranın (#screen-instructor veya #screen-student) açılacağını belirler.
+    activeRole: null,
+
+    // Öğretmenin yüklediği derslerin listesi [{ id, code, name, day, time, room }]
+    // Arayüzde: "Programınızdaki Dersler" kartlarında ve "Duyuru Yapılacak Ders" açılır listesinde görünür.
+    classes: [],
+
+    // Öğrencinin PDF yükleyerek aldığı derslerin kodları ['BLM201', 'MAT101', ...]
+    // Arayüzde: Öğrenci ekranındaki "Aldığınız Dersler (Takip Edilen)" bölümünde listelenir.
+    studentEnrollments: [],
+
+    // Sistemdeki tüm duyurular [{ id, type, courseCode, courseName, message, timestamp, acknowledgedCount }]
+    // Arayüzde: Öğretmenin gönderilen duyurularında ve öğrencinin canlı bildirim akışında gösterilir.
+    notices: [],
+
+    // Seçili hızlı şablon türü: 'cancel' (İptal), 'time' (Saat), 'room' (Derslik), 'urgent' (Acil)
+    // Arayüzde: Hangi şablon butonunun renkli/aktif olduğunu ve bildirimin kırmızı/mor/turuncu etiketini belirler.
+    selectedNoticeType: 'cancel',
+
+    // İki sekme arasında iletişim sağlayan BroadcastChannel nesnesi
+    channel: null
+  };
+
+  // ==========================================================================
+  // 2. SENTETİK SES MOTORU (Web Audio API)
+  // Arayüzde: Öğrenciye kendi dersiyle ilgili yeni bir duyuru geldiğinde "ding-dong" ikaz sesi çalar.
+  // Harici MP3 dosyası gerektirmez, doğrudan tarayıcının ses işlemcisini kullanır.
+  // ==========================================================================
+  const SoundEngine = {
+    audioCtx: null,
+
+    // Ses bağlamını (AudioContext) başlatır
+    init() {
+      if (!this.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        const AudioClass = window.AudioContext || window.webkitAudioContext;
+        this.audioCtx = new AudioClass();
+      }
+    },
+
+    // Yeni bildirim düştüğünde çift tonlu (A5 -> D6) uyarı zili çalar
+    playChime() {
+      try {
+        this.init();
+        if (this.audioCtx && this.audioCtx.state === 'suspended') {
+          this.audioCtx.resume();
+        }
+        if (!this.audioCtx) return;
+
+        const now = this.audioCtx.currentTime;
+
+        // 1. Ton (880 Hz - A5 Notası)
+        const osc1 = this.audioCtx.createOscillator();
+        const gain1 = this.audioCtx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(880, now);
+        gain1.gain.setValueAtTime(0.18, now);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc1.connect(gain1);
+        gain1.connect(this.audioCtx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.35);
+
+        // 2. Ton (1174.66 Hz - D6 Notası)
+        const osc2 = this.audioCtx.createOscillator();
+        const gain2 = this.audioCtx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1174.66, now + 0.15);
+        gain2.gain.setValueAtTime(0.22, now + 0.15);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc2.connect(gain2);
+        gain2.connect(this.audioCtx.destination);
+        osc2.start(now + 0.15);
+        osc2.stop(now + 0.65);
+      } catch (err) {
+        console.warn('Ses ikazı verilemedi:', err);
+      }
+    }
+  };
+
+  // ==========================================================================
+  // 3. STORAGE & VERİ YÖNETİMİ (localStorage)
+  // Arayüzde: Sayfa yenilendiğinde veya tarayıcı kapatılıp açıldığında derslerin,
+  // duyuruların ve okundu onaylarının kaybolmamasını sağlar.
+  // ==========================================================================
+  const Storage = {
+    CLASSES_KEY: 'kampus_acil_clean_classes',
+    NOTICES_KEY: 'kampus_acil_clean_notices',
+    ENROLLMENTS_KEY: 'kampus_acil_clean_enrollments',
+    ACKS_KEY: 'kampus_acil_clean_acks',
+
+    // Tarayıcı hafızasından kayıtlı tüm verileri okur ve State içine yükler
+    loadData() {
+      try {
+        State.classes = JSON.parse(localStorage.getItem(this.CLASSES_KEY) || '[]');
+      } catch {
+        State.classes = [];
+      }
+
+      try {
+        State.notices = JSON.parse(localStorage.getItem(this.NOTICES_KEY) || '[]');
+      } catch {
+        State.notices = [];
+      }
+
+      try {
+        State.studentEnrollments = JSON.parse(localStorage.getItem(this.ENROLLMENTS_KEY) || '[]');
+      } catch {
+        State.studentEnrollments = [];
+      }
+    },
+
+    // Öğretmenin derslerini kaydeder
+    saveClasses(classes) {
+      State.classes = classes;
+      localStorage.setItem(this.CLASSES_KEY, JSON.stringify(classes));
+    },
+
+    // Gönderilen duyuruları kaydeder
+    saveNotices(notices) {
+      State.notices = notices;
+      localStorage.setItem(this.NOTICES_KEY, JSON.stringify(notices));
+    },
+
+    // Öğrencinin aldığı dersleri kaydeder
+    saveEnrollments(enrollments) {
+      State.studentEnrollments = enrollments;
+      localStorage.setItem(this.ENROLLMENTS_KEY, JSON.stringify(enrollments));
+    },
+
+    // Öğrencinin "Okudum" dediği duyuru ID'lerini getirir
+    getMyAcks() {
+      try {
+        return JSON.parse(localStorage.getItem(this.ACKS_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    },
+
+    // Öğrenci "Okudum / Anladım" butonuna bastığında onayını kaydeder
+    markAck(noticeId) {
+      const acks = this.getMyAcks();
+      if (!acks.includes(noticeId)) {
+        acks.push(noticeId);
+        localStorage.setItem(this.ACKS_KEY, JSON.stringify(acks));
+      }
+
+      // Duyurudaki "X öğrenci okudu" sayacını 1 artırır
+      const notice = State.notices.find((n) => n.id === noticeId);
+      if (notice) {
+        notice.acknowledgedCount = (notice.acknowledgedCount || 0) + 1;
+        this.saveNotices(State.notices);
+      }
+    }
+  };
+
+  // ==========================================================================
+  // 4. ÇİFT SEKME GERÇEK ZAMANLI SENKRONİZASYON (BroadcastChannel)
+  // Arayüzde: Bir sekmede öğretmen duyuru gönderdiğinde veya sildiğinde;
+  // yan sekmedeki öğrencinin ekranının sayfayı yenilemeden anında güncellenmesini sağlar.
+  // ==========================================================================
+  const RealtimeSync = {
+    init() {
+      if ('BroadcastChannel' in window) {
+        State.channel = new BroadcastChannel('kampus_acil_clean_channel');
+        State.channel.onmessage = (event) => {
+          this.handleIncoming(event.data);
+        };
+      }
+
+      // Başka bir sekmede localStorage değiştiğinde ekranı tazele
+      window.addEventListener('storage', () => {
+        Storage.loadData();
+        UI.renderAll();
+      });
+    },
+
+    // Diğer açık sekmelere sinyal gönderir
+    broadcast(type, payload) {
+      if (State.channel) {
+        State.channel.postMessage({ type, payload });
+      }
+    },
+
+    // Yan sekmeden gelen canlı bildirim mesajını işler
+    handleIncoming(msg) {
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'NEW_NOTICE') {
+        Storage.loadData();
+        UI.renderAll();
+
+        // Eğer öğrenci bu duyurunun ait olduğu dersi alıyorsa ikaz ver
+        if (State.activeRole === 'student') {
+          const isMyClass = State.studentEnrollments.some((code) =>
+            code.toUpperCase() === msg.payload.courseCode.toUpperCase()
+          );
+          if (isMyClass) {
+            SoundEngine.playChime();
+            Toast.show('Yeni Ders Duyurusu!', `${msg.payload.courseCode}: ${msg.payload.message}`, 'danger');
+          }
+        }
+      } else if (
+        msg.type === 'NOTICE_ACKNOWLEDGED' ||
+        msg.type === 'CLASSES_UPDATED' ||
+        msg.type === 'NOTICES_UPDATED'
+      ) {
+        Storage.loadData();
+        UI.renderAll();
+      }
+    }
+  };
+
+  // ==========================================================================
+  // 5. DERS PROGRAMI & PDF AYRIŞTIRICI (AIPdfExtractor)
+  // Arayüzde: PDF yükleme kutusuna dosya atıldığında çalışan motordur.
+  // Mozilla PDF.js ile PDF'in metnini çıkarır, Regex kurallarıyla dersleri ayrıştırır.
+  // ==========================================================================
+  const AIPdfExtractor = {
+    // Mozilla PDF.js kütüphanesinin web worker motorunu ayarlar
+    init() {
+      if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    },
+
+    // 1. PDF dosyasındaki tüm sayfaları tarayıp satır satır düz metne çevirir
+    async extractTextFromFile(file) {
+      this.init();
+      const fileName = file.name ? file.name.toLowerCase() : '';
+      const isPdf = file.type === 'application/pdf' || fileName.endsWith('.pdf');
+
+      if (isPdf && window.pdfjsLib) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          let fullText = '';
+
+          // Her sayfayı tek tek dolaş ve metin katmanını oku
+          for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+            const page = await pdfDoc.getPage(pageNum);
+            const content = await page.getTextContent();
+            let pageText = '';
+            let lastY = null;
+
+            for (const item of content.items) {
+              if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) {
+                pageText += '\n';
+              } else if (pageText.length > 0 && !pageText.endsWith(' ') && !pageText.endsWith('\n')) {
+                pageText += ' ';
+              }
+              pageText += item.str;
+              lastY = item.transform[5];
+            }
+            fullText += pageText + '\n';
+          }
+
+          if (fullText.trim().length > 0) return fullText;
+        } catch (err) {
+          console.warn('PDF.js okuma hatası:', err);
+        }
+      }
+
+      // PDF değilse veya hata verirse FileReader ile düz metin oku
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result || '');
+        reader.onerror = () => reject(new Error('Dosya okunamadı'));
+        reader.readAsText(file, 'UTF-8');
+      });
+    },
+
+    // 2. Ham metin içinden Günleri, Saatleri, Ders Kodlarını ve Derslikleri çıkarır
+    parseSchedule(rawText) {
+      if (!rawText || !rawText.trim()) return [];
+
+      const lines = rawText.split('\n').map((l) => l.trim()).filter((l) => l.length > 3);
+      const days = [
+        { name: 'Pazartesi', regex: /(?:Pazartesi|Pzt)\b/i },
+        { name: 'Salı', regex: /(?:Salı|Sali|Sal)\b/i },
+        { name: 'Çarşamba', regex: /(?:Çarşamba|Carsamba|Çar)\b/i },
+        { name: 'Perşembe', regex: /(?:Perşembe|Persembe|Per)\b/i },
+        { name: 'Cuma', regex: /(?:Cuma|Cum)\b/i },
+        { name: 'Cumartesi', regex: /(?:Cumartesi|Cmt)\b/i },
+        { name: 'Pazar', regex: /(?:Pazar|Paz)\b/i }
+      ];
+
+      const extracted = [];
+      let currentDay = 'Pazartesi';
+
+      for (const line of lines) {
+        // Satır sadece bir gün başlığı mı? (Örn: "PAZARTESİ")
+        for (const d of days) {
+          if (d.regex.test(line)) {
+            if (!/(\d{1,2})[:.](\d{2})/.test(line)) {
+              currentDay = d.name;
+            }
+          }
+        }
+
+        // Satırda saat bilgisi (Örn: 09:00 - 11:50) var mı?
+        const timeMatches = line.match(/(\d{1,2})[:.](\d{2})/g);
+        if (!timeMatches) continue;
+
+        let lineDay = currentDay;
+        for (const d of days) {
+          if (d.regex.test(line)) {
+            lineDay = d.name;
+            break;
+          }
+        }
+
+        const timeStr = timeMatches.length >= 2
+          ? `${timeMatches[0].replace('.', ':')} - ${timeMatches[1].replace('.', ':')}`
+          : `${timeMatches[0].replace('.', ':')} - 11:50`;
+
+        // Ders kodu yakalama (Örn: BLM201, MAT101, CENG 102)
+        const codeMatch = line.match(/\b([A-ZÇĞİÖŞÜ]{2,5}\s*[-]?\s*\d{3,4}[A-Z]?)\b/);
+        let courseCode = codeMatch ? codeMatch[0].replace(/\s+/g, '').toUpperCase() : null;
+
+        // Derslik yakalama (Örn: Amfi-1, Lab-3, D204)
+        const roomMatch = line.match(/\b(Amfi[- ]?[0-9A-ZÇĞİÖŞÜ]+|Lab(?:oratuvar)?[- ]?[0-9A-ZÇĞİÖŞÜ]+|D[- ]?[0-9]{2,4}|Derslik[- ]?[0-9A-ZÇĞİÖŞÜ]+|Salon[- ]?[0-9A-ZÇĞİÖŞÜ]+)\b/i);
+        let room = roomMatch ? roomMatch[0].trim() : 'Derslik Tanımsız';
+
+        // Ders adı temizleme
+        let nameClean = line
+          .replace(new RegExp(lineDay, 'gi'), '')
+          .replace(/(?:Pzt|Sal|Çar|Per|Cum|Cmt|Paz)\b/gi, '')
+          .replace(/(\d{1,2})[:.](\d{2})/g, '')
+          .replace(/[-–|]/g, ' ');
+
+        if (codeMatch) nameClean = nameClean.replace(codeMatch[0], ' ');
+        if (roomMatch) nameClean = nameClean.replace(roomMatch[0], ' ');
+
+        let courseName = nameClean.replace(/\s+/g, ' ').trim();
+        if (!courseName || courseName.length < 2) {
+          courseName = courseCode ? `${courseCode} Dersi` : 'Üniversite Dersi';
+        }
+
+        if (!courseCode) {
+          const words = courseName.split(' ');
+          courseCode = words.length >= 2 ? words[0].slice(0, 3).toUpperCase() + '101' : 'DRS101';
+        }
+
+        extracted.push({
+          id: 'course_' + courseCode.toLowerCase() + '_' + Math.random().toString(36).substr(2, 4),
+          code: courseCode,
+          name: courseName,
+          day: lineDay,
+          time: timeStr,
+          room: room
+        });
+      }
+
+      return extracted;
+    },
+
+    // 3. Arayüzde %0'dan %100'e ilerleyen resmi yükleme çubuğu animasyonunu çalıştırır
+    runAnimation(prefix, onComplete) {
+      const card = document.getElementById(`${prefix}-ai-progress`);
+      const bar = document.getElementById(`${prefix}-progress-bar`);
+      const pct = document.getElementById(`${prefix}-scan-percent`);
+      const txt = document.getElementById(`${prefix}-scan-status-text`);
+
+      if (!card || !bar || !pct || !txt) {
+        if (onComplete) onComplete();
+        return;
+      }
+
+      card.classList.remove('hidden');
+      bar.style.width = '0%';
+      pct.textContent = '0%';
+
+      const steps = [
+        { p: 25, t: 'Ders programı belgesi yükleniyor...' },
+        { p: 60, t: 'Ders kodları, gün ve saatler eşleştiriliyor...' },
+        { p: 90, t: 'Haftalık program sisteme kaydediliyor...' },
+        { p: 100, t: 'Tamamlandı! Dersleriniz hazır.' }
+      ];
+
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < steps.length) {
+          bar.style.width = `${steps[idx].p}%`;
+          pct.textContent = `${steps[idx].p}%`;
+          txt.textContent = steps[idx].t;
+          idx++;
+        } else {
+          clearInterval(timer);
+          setTimeout(() => {
+            card.classList.add('hidden');
+            if (onComplete) onComplete();
+          }, 350);
+        }
+      }, 250);
+    },
+
+    // 4. "Örnek Programı Yükle" butonuna basıldığında hazır üniversite programını yükler
+    simulate(role) {
+      const sample = `
+        T.C. ÜNİVERSİTESİ HAFTALIK DERS PROGRAMI
+        Pazartesi 09:00 - 11:50 | BLM201 Veri Yapıları ve Algoritmalar | Amfi-1
+        Salı 10:00 - 12:50 | BLM203 Nesneye Yönelik Programlama | Lab-3
+        Çarşamba 13:00 - 15:50 | BLM305 Veritabanı Yönetim Sistemleri | D-204
+        Perşembe 09:00 - 11:50 | MAT205 Ayrık Matematik | Amfi-2
+        Cuma 10:00 - 12:50 | BLM311 Bilgisayar Ağları ve Güvenlik | D-105
+      `;
+
+      const prefix = role === 'instructor' ? 'instructor' : 'student';
+
+      this.runAnimation(prefix, () => {
+        const courses = this.parseSchedule(sample);
+        this.saveCoursesForRole(role, courses);
+        Toast.show('Program Yüklendi', `${courses.length} adet ders başarıyla sisteme aktarıldı.`, 'success');
+      });
+    },
+
+    // 5. Kullanıcının bilgisayarından/telefonundan seçtiği gerçek PDF'i işler
+    async process(file, role) {
+      if (!file) return;
+      const prefix = role === 'instructor' ? 'instructor' : 'student';
+
+      this.runAnimation(prefix, async () => {
+        try {
+          const raw = await this.extractTextFromFile(file);
+          const courses = this.parseSchedule(raw);
+
+          if (courses.length === 0) {
+            Toast.show('Ders Bulunamadı', 'PDF içinde gün ve saat formatında ders tespit edilemedi. Lütfen geçerli bir üniversite programı yükleyiniz.', 'warning');
+            return;
+          }
+
+          this.saveCoursesForRole(role, courses);
+          Toast.show('Program Yüklendi', `${courses.length} adet ders belgeden başarıyla sisteme aktarıldı.`, 'success');
+        } catch (err) {
+          console.error(err);
+          Toast.show('Hata', 'PDF okunurken bir hata oluştu.', 'danger');
+        }
+      });
+    },
+
+    // 6. Çıkarılan dersleri role göre State ve localStorage'a aktarır
+    saveCoursesForRole(role, newCourses) {
+      if (role === 'instructor') {
+        // Öğretmen ekranında dersleri sisteme ekle
+        const existingCodes = State.classes.map((c) => c.code.toUpperCase());
+        const merged = [...State.classes];
+
+        newCourses.forEach((c) => {
+          if (!existingCodes.includes(c.code.toUpperCase())) {
+            merged.push(c);
+          }
+        });
+
+        Storage.saveClasses(merged);
+        RealtimeSync.broadcast('CLASSES_UPDATED', merged);
+      } else if (role === 'student') {
+        // Öğrenci ekranında bu dersleri hem sisteme hem de öğrencinin kayıtlı derslerine ekle
+        const existingCodes = State.classes.map((c) => c.code.toUpperCase());
+        const mergedClasses = [...State.classes];
+
+        newCourses.forEach((c) => {
+          if (!existingCodes.includes(c.code.toUpperCase())) {
+            mergedClasses.push(c);
+          }
+        });
+
+        const newEnrollments = Array.from(
+          new Set([...State.studentEnrollments, ...newCourses.map((c) => c.code.toUpperCase())])
+        );
+
+        Storage.saveClasses(mergedClasses);
+        Storage.saveEnrollments(newEnrollments);
+        RealtimeSync.broadcast('CLASSES_UPDATED', mergedClasses);
+      }
+
+      // Arayüzdeki ders kutularını ve duyuru listesini hemen yenile
+      UI.renderAll();
+    }
+  };
+
+  // ==========================================================================
+  // 6. KULLANICI ARAYÜZÜ (UI MOTORU)
+  // HTML butonlarını, formları ve ekran çizim fonksiyonlarını birbirine bağlar.
+  // ==========================================================================
+  const UI = {
+    // Sayfa açıldığında tüm olay dinleyicilerini başlatır
+    init() {
+      this.bindRoles();
+      this.bindInstructorPDF();
+      this.bindStudentPDF();
+      this.bindNoticeForm();
+      this.bindClearButtons();
+      this.handleHashRouting();
+      this.renderAll();
+    },
+
+    // Arayüzde: Giriş ekranındaki rol kartlarına ve üst bardaki "Çıkış Yap" butonlarına tıklamayı dinler
+    bindRoles() {
+      const instCard = document.getElementById('select-role-instructor');
+      const studCard = document.getElementById('select-role-student');
+      const instLogout = document.getElementById('instructor-logout-btn');
+      const studLogout = document.getElementById('student-logout-btn');
+
+      if (instCard) {
+        instCard.addEventListener('click', () => this.switchRole('instructor'));
+      }
+      if (studCard) {
+        studCard.addEventListener('click', () => this.switchRole('student'));
+      }
+      if (instLogout) {
+        instLogout.addEventListener('click', () => this.switchRole(null));
+      }
+      if (studLogout) {
+        studLogout.addEventListener('click', () => this.switchRole(null));
+      }
+    },
+
+    // Arayüzde: Ekranlar arasında geçiş yapar (Öğretmen, Öğrenci veya Giriş Ekranı)
+    switchRole(role) {
+      State.activeRole = role;
+
+      const screenSelect = document.getElementById('screen-role-select');
+      const screenInst = document.getElementById('screen-instructor');
+      const screenStud = document.getElementById('screen-student');
+
+      if (screenSelect) screenSelect.classList.toggle('hidden', role !== null);
+      if (screenInst) screenInst.classList.toggle('hidden', role !== 'instructor');
+      if (screenStud) screenStud.classList.toggle('hidden', role !== 'student');
+
+      if (role === 'instructor') {
+        window.location.hash = '#ogretmen';
+      } else if (role === 'student') {
+        window.location.hash = '#ogrenci';
+      } else {
+        window.location.hash = '';
+      }
+
+      this.renderAll();
+    },
+
+    // Tarayıcının URL hash adresini (#ogretmen veya #ogrenci) kontrol ederek doğru ekranı açar
+    handleHashRouting() {
+      const hash = window.location.hash;
+      if (hash === '#ogretmen') {
+        this.switchRole('instructor');
+      } else if (hash === '#ogrenci') {
+        this.switchRole('student');
+      } else {
+        this.switchRole(null);
+      }
+    },
+
+    // Arayüzde: Öğretmen panelindeki PDF sürükle-bırak ve "PDF Dosyası Seç" butonunu yönetir
+    bindInstructorPDF() {
+      const fileInput = document.getElementById('instructor-pdf-input');
+      const browseBtn = document.getElementById('instructor-btn-browse-pdf');
+      const sampleBtn = document.getElementById('instructor-btn-sample-pdf');
+      const dropzone = document.getElementById('instructor-pdf-dropzone');
+
+      if (browseBtn && fileInput) {
+        browseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fileInput.click();
+        });
+      }
+
+      if (sampleBtn) {
+        sampleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          AIPdfExtractor.simulate('instructor');
+        });
+      }
+
+      if (dropzone && fileInput) {
+        dropzone.addEventListener('click', (e) => {
+          if (e.target.closest('#instructor-btn-sample-pdf')) return;
+          fileInput.click();
+        });
+
+        dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+          dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dragover');
+          const file = e.dataTransfer && e.dataTransfer.files[0];
+          if (file) AIPdfExtractor.process(file, 'instructor');
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            AIPdfExtractor.process(file, 'instructor');
+            fileInput.value = '';
+          }
+        });
+      }
+    },
+
+    // Arayüzde: Öğrenci panelindeki PDF sürükle-bırak ve "PDF Dosyası Seç" butonunu yönetir
+    bindStudentPDF() {
+      const fileInput = document.getElementById('student-pdf-input');
+      const browseBtn = document.getElementById('student-btn-browse-pdf');
+      const sampleBtn = document.getElementById('student-btn-sample-pdf');
+      const dropzone = document.getElementById('student-pdf-dropzone');
+
+      if (browseBtn && fileInput) {
+        browseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fileInput.click();
+        });
+      }
+
+      if (sampleBtn) {
+        sampleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          AIPdfExtractor.simulate('student');
+        });
+      }
+
+      if (dropzone && fileInput) {
+        dropzone.addEventListener('click', (e) => {
+          if (e.target.closest('#student-btn-sample-pdf')) return;
+          fileInput.click();
+        });
+
+        dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+          dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dragover');
+          const file = e.dataTransfer && e.dataTransfer.files[0];
+          if (file) AIPdfExtractor.process(file, 'student');
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            AIPdfExtractor.process(file, 'student');
+            fileInput.value = '';
+          }
+        });
+      }
+    },
+
+    // Arayüzde: Hızlı Şablon butonlarını ve Duyuru Gönderme formunu yönetir
+    bindNoticeForm() {
+      const form = document.getElementById('instructor-notice-form');
+      const courseSelect = document.getElementById('instructor-course-select');
+      const messageInput = document.getElementById('instructor-notice-text');
+      const templateBtns = document.querySelectorAll('.btn-template');
+
+      // 1. Hızlı Şablon Butonları Etkileşimi:
+      // Hoca bir şablona (İptal, Saat, Sınıf) tıklayınca metin kutusu saniyeler içinde otomatik dolar
+      templateBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          templateBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          const type = btn.getAttribute('data-type') || 'cancel';
+          const template = btn.getAttribute('data-template') || '';
+
+          State.selectedNoticeType = type;
+          if (messageInput) {
+            messageInput.value = template;
+            messageInput.focus();
+          }
+        });
+      });
+
+      // Sayfa ilk açıldığında aktif şablonun taslak yazısını kutuya yerleştir
+      if (messageInput && !messageInput.value) {
+        const activeBtn = document.querySelector('.btn-template.active');
+        if (activeBtn) {
+          messageInput.value = activeBtn.getAttribute('data-template') || '';
+        }
+      }
+
+      // 2. Form Gönderme:
+      // Hoca "Öğrencilere Gönder" butonuna bastığında duyuruyu oluşturup sadece o dersin öğrencisine iletir
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+
+          if (!courseSelect || !courseSelect.value) {
+            Toast.show('Ders Seçimi', 'Lütfen duyuru göndermek istediğiniz dersi seçin.', 'warning');
+            return;
+          }
+
+          const message = messageInput ? messageInput.value.trim() : '';
+          if (!message) {
+            Toast.show('Mesaj Gerekli', 'Lütfen duyuru metnini yazın.', 'warning');
+            return;
+          }
+
+          const selectedCourseCode = courseSelect.value.toUpperCase();
+          const targetCourse = State.classes.find((c) => c.code.toUpperCase() === selectedCourseCode) || {
+            code: selectedCourseCode,
+            name: selectedCourseCode + ' Dersi'
+          };
+
+          const newNotice = {
+            id: 'notice_' + Date.now(),
+            type: State.selectedNoticeType || 'cancel',
+            courseCode: targetCourse.code,
+            courseName: targetCourse.name,
+            message: message,
+            timestamp: Date.now(),
+            acknowledgedCount: 0
+          };
+
+          // Hafızaya ekle ve diğer sekmelerdeki öğrencilere anında yayınla
+          const updated = [newNotice, ...State.notices];
+          Storage.saveNotices(updated);
+          RealtimeSync.broadcast('NEW_NOTICE', newNotice);
+
+          // Formu sıfırla ve varsayılan şablonu geri yükle
+          const activeBtn = document.querySelector('.btn-template.active');
+          if (messageInput && activeBtn) {
+            messageInput.value = activeBtn.getAttribute('data-template') || '';
+          }
+
+          this.renderAll();
+          Toast.show('Duyuru İletildi! 🚀', `${targetCourse.code} dersini alan öğrencilerin ekranına anında gönderildi.`, 'success');
+        });
+      }
+    },
+
+    // Arayüzde: "Programı Temizle", "Derslerimi Sıfırla" ve "Tümünü Temizle" linklerini yönetir
+    bindClearButtons() {
+      const clearSchedBtn = document.getElementById('instructor-clear-schedule-btn');
+      if (clearSchedBtn) {
+        clearSchedBtn.addEventListener('click', () => {
+          if (confirm('Ders programınızı temizlemek istediğinize emin misiniz?')) {
+            Storage.saveClasses([]);
+            RealtimeSync.broadcast('CLASSES_UPDATED', []);
+            this.renderAll();
+            Toast.show('Program Temizlendi', 'Dersleriniz sıfırlandı.', 'info');
+          }
+        });
+      }
+
+      const clearEnrollBtn = document.getElementById('student-clear-enrollments-btn');
+      if (clearEnrollBtn) {
+        clearEnrollBtn.addEventListener('click', () => {
+          if (confirm('Aldığınız ders listesini temizlemek istediğinize emin misiniz?')) {
+            Storage.saveEnrollments([]);
+            this.renderAll();
+            Toast.show('Dersleriniz Sıfırlandı', 'Aldığınız ders kayıtları temizlendi.', 'info');
+          }
+        });
+      }
+
+      const clearNoticesBtn = document.getElementById('instructor-clear-notices-btn');
+      if (clearNoticesBtn) {
+        clearNoticesBtn.addEventListener('click', () => {
+          if (confirm('Gönderdiğiniz tüm duyuruları temizlemek istediğinize emin misiniz?')) {
+            Storage.saveNotices([]);
+            RealtimeSync.broadcast('NOTICES_UPDATED', []);
+            this.renderAll();
+            Toast.show('Duyurular Temizlendi', 'Tüm duyurular kaldırıldı.', 'info');
+          }
+        });
+      }
+    },
+
+    // Arayüzdeki tüm dinamik bölümleri baştan sona günceller
+    renderAll() {
+      this.renderInstructorCourses();
+      this.renderInstructorNoticeDropdown();
+      this.renderInstructorSentFeed();
+      this.renderStudentCourses();
+      this.renderStudentFeed();
+    },
+
+    // Arayüzde: Öğretmenin PDF'ten çıkarılan derslerini kartlar halinde ekrana basar
+    renderInstructorCourses() {
+      const container = document.getElementById('instructor-courses-list');
+      if (!container) return;
+
+      if (State.classes.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state-box">
+            <p>Henüz ders programı yüklenmedi</p>
+            <small>Yukarıdan ders programı PDF'inizi yükleyerek veya <strong>"⚡ Örnek Programı Yükle"</strong> butonuna basarak derslerinizi hemen çıkarabilirsiniz.</small>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = State.classes.map((c) => `
+        <div class="course-card-mini">
+          <div class="course-card-top">
+            <span class="course-card-code">${escapeHTML(c.code)}</span>
+            <span class="course-card-day">${escapeHTML(c.day || 'Haftalık')}</span>
+          </div>
+          <div class="course-card-name">${escapeHTML(c.name)}</div>
+          <div class="course-card-meta">
+            <span>⏰ ${escapeHTML(c.time || '09:00 - 11:50')}</span>
+            <span>📍 ${escapeHTML(c.room || 'Derslik Tanımsız')}</span>
+          </div>
+        </div>
+      `).join('');
+    },
+
+    // Arayüzde: Öğretmenin duyuru formundaki "Duyuru Yapılacak Ders" açılır listesini (select) doldurur
+    renderInstructorNoticeDropdown() {
+      const select = document.getElementById('instructor-course-select');
+      const sendBtn = document.getElementById('instructor-send-btn');
+      if (!select) return;
+
+      if (State.classes.length === 0) {
+        select.innerHTML = '<option value="">Önce yukarıdan ders programınızı yükleyin...</option>';
+        select.disabled = true;
+        if (sendBtn) sendBtn.disabled = true;
+      } else {
+        select.disabled = false;
+        if (sendBtn) sendBtn.disabled = false;
+        select.innerHTML = State.classes.map((c) => `
+          <option value="${escapeHTML(c.code)}">${escapeHTML(c.code)} - ${escapeHTML(c.name)} (${escapeHTML(c.day || '')} ${escapeHTML(c.time || '')})</option>
+        `).join('');
+      }
+    },
+
+    // Arayüzde: Öğretmenin gönderdiği duyuruları ve "Kaç öğrenci okudu" sayacını listeler
+    renderInstructorSentFeed() {
+      const feed = document.getElementById('instructor-sent-feed');
+      if (!feed) return;
+
+      if (State.notices.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state-box">
+            <p>Henüz gönderilmiş bir duyurunuz yok</p>
+            <small>Yukarıdaki formdan bir ders seçip duyuru gönderdiğinizde burada listelenecektir.</small>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = State.notices.map((n) => {
+        const badgeInfo = getNoticeBadge(n.type);
+        return `
+          <div class="notice-card ${badgeInfo.cardClass}" style="margin-bottom:12px;">
+            <div class="notice-card-top">
+              <div class="notice-badges">
+                <span class="course-code-badge">${escapeHTML(n.courseCode)}</span>
+                <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
+              </div>
+              <div class="notice-timestamp">
+                <span>${getRelativeTime(n.timestamp)}</span>
+              </div>
+            </div>
+            <div class="notice-body">
+              <h3>${escapeHTML(n.courseName)}</h3>
+              <p class="notice-text" style="font-size:0.95rem; margin-top:6px;">${escapeHTML(n.message)}</p>
+            </div>
+            <div class="notice-card-footer" style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.8125rem; color:var(--color-text-muted);">
+                👁️ <strong>${n.acknowledgedCount || 0}</strong> öğrenci okudu
+              </span>
+              <button type="button" class="btn-delete-sched" onclick="window.kampusAcilDeleteNotice('${escapeHTML(n.id)}')">
+                ✕ Kaldır
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    },
+
+    // Arayüzde: Öğrencinin PDF yükleyerek kaydolduğu dersleri kartlar halinde ekrana basar
+    renderStudentCourses() {
+      const container = document.getElementById('student-courses-list');
+      if (!container) return;
+
+      if (State.studentEnrollments.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state-box">
+            <p>Henüz ders programı yüklemediniz</p>
+            <small>Yukarıdan ders programı PDF'inizi yükleyerek veya <strong>"⚡ Örnek Programı Yükle"</strong> butonuna basarak aldığınız dersleri sisteme ekleyebilirsiniz.</small>
+          </div>
+        `;
+        return;
+      }
+
+      const enrolledCourses = State.classes.filter((c) =>
+        State.studentEnrollments.includes(c.code.toUpperCase())
+      );
+
+      if (enrolledCourses.length === 0) {
+        container.innerHTML = State.studentEnrollments.map((code) => `
+          <div class="course-card-mini student-card">
+            <div class="course-card-top">
+              <span class="course-card-code student-course-code">${escapeHTML(code)}</span>
+              <span class="course-card-day">Takipte</span>
+            </div>
+            <div class="course-card-name">${escapeHTML(code)} Dersi</div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      container.innerHTML = enrolledCourses.map((c) => `
+        <div class="course-card-mini student-card">
+          <div class="course-card-top">
+            <span class="course-card-code student-course-code">${escapeHTML(c.code)}</span>
+            <span class="course-card-day">${escapeHTML(c.day || 'Haftalık')}</span>
+          </div>
+          <div class="course-card-name">${escapeHTML(c.name)}</div>
+          <div class="course-card-meta">
+            <span>⏰ ${escapeHTML(c.time || '09:00 - 11:50')}</span>
+            <span>📍 ${escapeHTML(c.room || 'Derslik')}</span>
+          </div>
+        </div>
+      `).join('');
+    },
+
+    // Arayüzde: Öğrencinin canlı bildirim akışını basar.
+    // EN ÖNEMLİ ÖZELLİK: Sadece öğrencinin aldığı derslerin hocalarından gelen mesajlar görünür!
+    renderStudentFeed() {
+      const feed = document.getElementById('student-feed');
+      if (!feed) return;
+
+      if (State.studentEnrollments.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state-box">
+            <p>Henüz ders seçmediniz</p>
+            <small>Yukarıdan ders programı PDF'inizi yüklediğinizde sadece aldığınız derslerin hocalarından duyuru alacaksınız.</small>
+          </div>
+        `;
+        return;
+      }
+
+      // SADECE öğrencinin aldığı derslerin duyurularını filtreler (Spam engelleme kuralı)
+      const myNotices = State.notices.filter((n) =>
+        State.studentEnrollments.includes(n.courseCode.toUpperCase())
+      );
+
+      if (myNotices.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state-box">
+            <p>Her şey yolunda! 🎓</p>
+            <small>Aldığınız derslerde şu an için herhangi bir iptal veya değişiklik duyurusu bulunmuyor.</small>
+          </div>
+        `;
+        return;
+      }
+
+      const myAcks = Storage.getMyAcks();
+
+      feed.innerHTML = myNotices.map((n) => {
+        const isAcked = myAcks.includes(n.id);
+        const badgeInfo = getNoticeBadge(n.type);
+        return `
+          <div class="notice-card ${badgeInfo.cardClass}" style="margin-bottom:14px;">
+            <div class="notice-card-top">
+              <div class="notice-badges">
+                <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
+                <span class="course-code-badge">${escapeHTML(n.courseCode)}</span>
+              </div>
+              <div class="notice-timestamp">
+                <span>${getRelativeTime(n.timestamp)}</span>
+              </div>
+            </div>
+            <div class="notice-body">
+              <h3>${escapeHTML(n.courseName)}</h3>
+              <p class="notice-text" style="font-size:1rem; margin-top:8px; font-weight:500;">
+                ${escapeHTML(n.message)}
+              </p>
+            </div>
+            <div class="notice-card-footer" style="display:flex; justify-content:flex-end;">
+              <button 
+                type="button" 
+                class="btn-ack ${isAcked ? 'acknowledged' : ''}" 
+                onclick="window.kampusAcilAckNotice('${escapeHTML(n.id)}')"
+                ${isAcked ? 'disabled' : ''}
+              >
+                ${isAcked ? '✓ Okudunuz' : '👁️ Okudum / Anladım'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  };
+
+  // ==========================================================================
+  // 7. GLOBAL WINDOW FONKSİYONLARI (HTML içinden çağrılabilen buton aksiyonları)
+  // ==========================================================================
+  
+  // Arayüzde: Öğretmenin gönderdiği duyuruyu listeden silmesini sağlar
+  window.kampusAcilDeleteNotice = function (noticeId) {
+    if (confirm('Bu duyuruyu silmek istediğinize emin misiniz?')) {
+      const updated = State.notices.filter((n) => n.id !== noticeId);
+      Storage.saveNotices(updated);
+      RealtimeSync.broadcast('NOTICES_UPDATED', updated);
+      UI.renderAll();
+      Toast.show('Duyuru Silindi', 'Duyuru sistemden kaldırıldı.', 'info');
+    }
+  };
+
+  // Arayüzde: Öğrencinin "Okudum / Anladım" butonuna bastığında onayını kaydeder
+  window.kampusAcilAckNotice = function (noticeId) {
+    Storage.markAck(noticeId);
+    RealtimeSync.broadcast('NOTICE_ACKNOWLEDGED', { noticeId });
+    UI.renderAll();
+    Toast.show('Onaylandı', 'Duyuruyu gördüğünüz öğretmeninize teyit edildi.', 'success');
+  };
+
+  // ==========================================================================
+  // 8. TOAST BİLDİRİM MOTORU
+  // Arayüzde: Ekranın sağ alt köşesinde yeşil/kırmızı/mavi kayan bilgi kutucukları çıkarır.
+  // ==========================================================================
+  const Toast = {
+    show(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `
+        <div class="toast-content">
+          <strong>${escapeHTML(title)}</strong>
+          <p>${escapeHTML(message)}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        setTimeout(() => toast.remove(), 250);
+      }, 3500);
+    }
+  };
+
+  // ==========================================================================
+  // 9. YARDIMCI FONKSİYONLAR
+  // ==========================================================================
+
+  // Duyuru türüne göre (İptal, Saat, Sınıf) etiket metnini ve CSS renk sınıflarını döner
+  function getNoticeBadge(type) {
+    if (type === 'time') {
+      return { label: '⏰ SAAT DEĞİŞTİ', badgeClass: 'badge-purple', cardClass: 'urgent-time' };
+    }
+    if (type === 'room') {
+      return { label: '🏢 DERSLİK DEĞİŞTİ', badgeClass: 'badge-warning', cardClass: 'urgent-room' };
+    }
+    if (type === 'urgent') {
+      return { label: '📢 ACİL DUYURU', badgeClass: 'badge-info', cardClass: 'urgent-info' };
+    }
+    return { label: '🛑 DERS İPTALİ', badgeClass: 'badge-danger', cardClass: 'urgent-cancel' };
+  }
+
+  // Güvenlik: Kullanıcı metinlerindeki zararlı HTML karakterlerini temizler (XSS koruması)
+  function escapeHTML(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Zaman formatı: "Az önce", "5 dk önce", "2 saat önce" şeklinde zaman etiketi üretir
+  function getRelativeTime(timestamp) {
+    const now = Date.now();
+    const diffSec = Math.floor((now - timestamp) / 1000);
+    if (diffSec < 60) return 'Az önce';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} dk önce`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `${diffHours} saat önce`;
+    return `${Math.floor(diffHours / 24)} gün önce`;
+  }
+
+  // ==========================================================================
+  // 10. BAŞLATICI (Sayfa DOM içeriği yüklendiğinde çalışır)
+  // ==========================================================================
+  document.addEventListener('DOMContentLoaded', () => {
+    Storage.loadData();
+    RealtimeSync.init();
+    UI.init();
+  });
+
+})();
