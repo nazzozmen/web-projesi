@@ -40,6 +40,10 @@
     // Arayüzde: Hangi şablon butonunun renkli/aktif olduğunu ve bildirimin kırmızı/mor/turuncu etiketini belirler.
     selectedNoticeType: 'cancel',
 
+    // Aktif tema ('light' veya 'dark') ve açık detay modalındaki duyuru ID'si
+    theme: 'light',
+    activeModalNoticeId: null,
+
     // İki sekme arasında iletişim sağlayan BroadcastChannel nesnesi
     channel: null
   };
@@ -110,6 +114,8 @@
     NOTICES_KEY: 'kampus_acil_clean_notices',
     ENROLLMENTS_KEY: 'kampus_acil_clean_enrollments',
     ACKS_KEY: 'kampus_acil_clean_acks',
+    FAVS_KEY: 'kampus_acil_clean_favorites',
+    THEME_KEY: 'kampus_acil_clean_theme',
 
     // Tarayıcı hafızasından kayıtlı tüm verileri okur ve State içine yükler
     loadData() {
@@ -130,6 +136,9 @@
       } catch {
         State.studentEnrollments = [];
       }
+
+      const savedTheme = localStorage.getItem(this.THEME_KEY);
+      State.theme = savedTheme === 'dark' ? 'dark' : 'light';
     },
 
     // Öğretmenin derslerini kaydeder
@@ -173,6 +182,37 @@
         notice.acknowledgedCount = (notice.acknowledgedCount || 0) + 1;
         this.saveNotices(State.notices);
       }
+    },
+
+    // Kullanıcının favori / önemli olarak işaretlediği duyuru ID'lerini getirir
+    getFavorites() {
+      try {
+        return JSON.parse(localStorage.getItem(this.FAVS_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    },
+
+    // Duyuruyu favorilere ekler veya çıkarır; yeni durumu (true/false) döner
+    toggleFavorite(noticeId) {
+      const favs = this.getFavorites();
+      const idx = favs.indexOf(noticeId);
+      let isFav;
+      if (idx === -1) {
+        favs.push(noticeId);
+        isFav = true;
+      } else {
+        favs.splice(idx, 1);
+        isFav = false;
+      }
+      localStorage.setItem(this.FAVS_KEY, JSON.stringify(favs));
+      return isFav;
+    },
+
+    // Tema tercihini kaydeder
+    saveTheme(theme) {
+      State.theme = theme === 'dark' ? 'dark' : 'light';
+      localStorage.setItem(this.THEME_KEY, State.theme);
     }
   };
 
@@ -508,13 +548,153 @@
   const UI = {
     // Sayfa açıldığında tüm olay dinleyicilerini başlatır
     init() {
+      this.applyTheme(State.theme);
       this.bindRoles();
+      this.bindThemeToggles();
+      this.bindNoticeModal();
       this.bindInstructorPDF();
       this.bindStudentPDF();
       this.bindNoticeForm();
       this.bindClearButtons();
       this.handleHashRouting();
       this.renderAll();
+    },
+
+    // Sayfadaki tema sınıfını ve tüm tema butonlarının etiketlerini günceller
+    applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.body.classList.toggle('theme-dark', isDark);
+      document.body.classList.toggle('theme-light', !isDark);
+
+      document.querySelectorAll('.btn-theme-toggle').forEach((btn) => {
+        const icon = btn.querySelector('.theme-toggle-icon');
+        const label = btn.querySelector('.theme-toggle-label');
+        if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+        if (label) label.textContent = isDark ? 'Açık Mod' : 'Koyu Mod';
+      });
+    },
+
+    // Giriş ekranı ve panellerdeki tema değiştirme butonlarını dinler
+    bindThemeToggles() {
+      const toggleIds = [
+        'role-theme-toggle-btn',
+        'instructor-theme-toggle-btn',
+        'student-theme-toggle-btn'
+      ];
+
+      toggleIds.forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.addEventListener('click', () => {
+            const nextTheme = State.theme === 'dark' ? 'light' : 'dark';
+            Storage.saveTheme(nextTheme);
+            this.applyTheme(nextTheme);
+          });
+        }
+      });
+    },
+
+    // Duyuru detay modal penceresi açma/kapama olaylarını bağlar
+    bindNoticeModal() {
+      const closeBtn = document.getElementById('notice-modal-close');
+      const backdrop = document.getElementById('notice-modal-backdrop');
+      const favBtn = document.getElementById('notice-modal-favorite-btn');
+      const ackBtn = document.getElementById('notice-modal-ack-btn');
+
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => this.closeNoticeModal());
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', () => this.closeNoticeModal());
+      }
+      if (favBtn) {
+        favBtn.addEventListener('click', () => {
+          if (State.activeModalNoticeId) {
+            window.kampusAcilToggleFavorite(State.activeModalNoticeId);
+          }
+        });
+      }
+      if (ackBtn) {
+        ackBtn.addEventListener('click', () => {
+          if (State.activeModalNoticeId) {
+            window.kampusAcilAckNotice(State.activeModalNoticeId);
+          }
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && State.activeModalNoticeId) {
+          this.closeNoticeModal();
+        }
+      });
+    },
+
+    // Seçili duyurunun detaylarını modal pencerede gösterir
+    openNoticeModal(noticeId) {
+      State.activeModalNoticeId = noticeId;
+      this.refreshModalContent();
+      const modal = document.getElementById('notice-detail-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+    },
+
+    // Detay modalını kapatır
+    closeNoticeModal() {
+      State.activeModalNoticeId = null;
+      const modal = document.getElementById('notice-detail-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    },
+
+    // Açık modalın içeriğini (favori / okundu durumu dahil) günceller
+    refreshModalContent() {
+      if (!State.activeModalNoticeId) return;
+      const notice = State.notices.find((n) => n.id === State.activeModalNoticeId);
+      if (!notice) {
+        this.closeNoticeModal();
+        return;
+      }
+
+      const badgesEl = document.getElementById('notice-modal-badges');
+      const titleEl = document.getElementById('notice-modal-title');
+      const timeEl = document.getElementById('notice-modal-time');
+      const msgEl = document.getElementById('notice-modal-message');
+      const ackInfoEl = document.getElementById('notice-modal-ack-count');
+      const favBtn = document.getElementById('notice-modal-favorite-btn');
+      const ackBtn = document.getElementById('notice-modal-ack-btn');
+
+      const badgeInfo = getNoticeBadge(notice.type);
+      const isFav = Storage.getFavorites().includes(notice.id);
+      const isAcked = Storage.getMyAcks().includes(notice.id);
+      const exactTime = notice.timestamp ? new Date(notice.timestamp).toLocaleString('tr-TR') : '';
+
+      if (badgesEl) {
+        badgesEl.innerHTML = `
+          <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
+          <span class="course-code-badge">${escapeHTML(notice.courseCode)}</span>
+        `;
+      }
+      if (titleEl) titleEl.textContent = notice.courseName || notice.courseCode;
+      if (timeEl) timeEl.textContent = `${getRelativeTime(notice.timestamp)} • ${exactTime}`;
+      if (msgEl) msgEl.textContent = notice.message || '';
+      if (ackInfoEl) {
+        ackInfoEl.textContent = `👁️ ${notice.acknowledgedCount || 0} öğrenci bu duyuruyu okudu.`;
+      }
+      if (favBtn) {
+        favBtn.classList.toggle('active', isFav);
+        favBtn.textContent = isFav ? '★ Önemli İşaretlendi' : '☆ Önemli İşaretle';
+      }
+      if (ackBtn) {
+        const showAck = State.activeRole === 'student';
+        ackBtn.classList.toggle('hidden', !showAck);
+        ackBtn.classList.toggle('acknowledged', isAcked);
+        ackBtn.disabled = isAcked;
+        ackBtn.textContent = isAcked ? '✓ Okudunuz' : '👁️ Okudum / Anladım';
+      }
     },
 
     // Arayüzde: Giriş ekranındaki rol kartlarına ve üst bardaki "Çıkış Yap" butonlarına tıklamayı dinler
@@ -807,6 +987,7 @@
       this.renderInstructorSentFeed();
       this.renderStudentCourses();
       this.renderStudentFeed();
+      this.refreshModalContent();
     },
 
     // Arayüzde: Öğretmenin PDF'ten çıkarılan derslerini kartlar halinde ekrana basar
@@ -873,10 +1054,13 @@
         return;
       }
 
+      const myFavs = Storage.getFavorites();
+
       feed.innerHTML = State.notices.map((n) => {
         const badgeInfo = getNoticeBadge(n.type);
+        const isFav = myFavs.includes(n.id);
         return `
-          <div class="notice-card ${badgeInfo.cardClass}" style="margin-bottom:12px;">
+          <div class="notice-card ${badgeInfo.cardClass} ${isFav ? 'is-favorite' : ''}" style="margin-bottom:12px;">
             <div class="notice-card-top">
               <div class="notice-badges">
                 <span class="course-code-badge">${escapeHTML(n.courseCode)}</span>
@@ -890,13 +1074,21 @@
               <h3>${escapeHTML(n.courseName)}</h3>
               <p class="notice-text" style="font-size:0.95rem; margin-top:6px;">${escapeHTML(n.message)}</p>
             </div>
-            <div class="notice-card-footer" style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="notice-card-footer notice-actions-footer">
               <span style="font-size:0.8125rem; color:var(--color-text-muted);">
                 👁️ <strong>${n.acknowledgedCount || 0}</strong> öğrenci okudu
               </span>
-              <button type="button" class="btn-delete-sched" onclick="window.kampusAcilDeleteNotice('${escapeHTML(n.id)}')">
-                ✕ Kaldır
-              </button>
+              <div class="notice-card-actions">
+                <button type="button" class="btn-favorite ${isFav ? 'active' : ''}" onclick="window.kampusAcilToggleFavorite('${escapeHTML(n.id)}')">
+                  ${isFav ? '★ Önemli' : '☆ Önemli'}
+                </button>
+                <button type="button" class="btn-detail" onclick="window.kampusAcilOpenNoticeModal('${escapeHTML(n.id)}')">
+                  🔍 Detay
+                </button>
+                <button type="button" class="btn-delete-sched" onclick="window.kampusAcilDeleteNotice('${escapeHTML(n.id)}')">
+                  ✕ Kaldır
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -982,12 +1174,14 @@
       }
 
       const myAcks = Storage.getMyAcks();
+      const myFavs = Storage.getFavorites();
 
       feed.innerHTML = myNotices.map((n) => {
         const isAcked = myAcks.includes(n.id);
+        const isFav = myFavs.includes(n.id);
         const badgeInfo = getNoticeBadge(n.type);
         return `
-          <div class="notice-card ${badgeInfo.cardClass}" style="margin-bottom:14px;">
+          <div class="notice-card ${badgeInfo.cardClass} ${isFav ? 'is-favorite' : ''}" style="margin-bottom:14px;">
             <div class="notice-card-top">
               <div class="notice-badges">
                 <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
@@ -1003,7 +1197,15 @@
                 ${escapeHTML(n.message)}
               </p>
             </div>
-            <div class="notice-card-footer" style="display:flex; justify-content:flex-end;">
+            <div class="notice-card-footer notice-actions-footer">
+              <div class="notice-card-actions">
+                <button type="button" class="btn-favorite ${isFav ? 'active' : ''}" onclick="window.kampusAcilToggleFavorite('${escapeHTML(n.id)}')">
+                  ${isFav ? '★ Önemli' : '☆ Önemli'}
+                </button>
+                <button type="button" class="btn-detail" onclick="window.kampusAcilOpenNoticeModal('${escapeHTML(n.id)}')">
+                  🔍 Detay
+                </button>
+              </div>
               <button 
                 type="button" 
                 class="btn-ack ${isAcked ? 'acknowledged' : ''}" 
@@ -1022,7 +1224,7 @@
   // ==========================================================================
   // 7. GLOBAL WINDOW FONKSİYONLARI (HTML içinden çağrılabilen buton aksiyonları)
   // ==========================================================================
-  
+
   // Arayüzde: Öğretmenin gönderdiği duyuruyu listeden silmesini sağlar
   window.kampusAcilDeleteNotice = function (noticeId) {
     if (confirm('Bu duyuruyu silmek istediğinize emin misiniz?')) {
@@ -1040,6 +1242,22 @@
     RealtimeSync.broadcast('NOTICE_ACKNOWLEDGED', { noticeId });
     UI.renderAll();
     Toast.show('Onaylandı', 'Duyuruyu gördüğünüz öğretmeninize teyit edildi.', 'success');
+  };
+
+  // Arayüzde: Duyuruyu favori / önemli olarak işaretler veya işareti kaldırır
+  window.kampusAcilToggleFavorite = function (noticeId) {
+    const isFav = Storage.toggleFavorite(noticeId);
+    UI.renderAll();
+    Toast.show(
+      isFav ? 'Önemli İşaretlendi ★' : 'İşaret Kaldırıldı',
+      isFav ? 'Duyuru önemli listenize eklendi.' : 'Duyuru önemli listenizden çıkarıldı.',
+      'info'
+    );
+  };
+
+  // Arayüzde: Duyuru detay modal penceresini açar
+  window.kampusAcilOpenNoticeModal = function (noticeId) {
+    UI.openNoticeModal(noticeId);
   };
 
   // ==========================================================================

@@ -1,17 +1,22 @@
 <!DOCTYPE html>
 <html lang="tr">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KampüsAcil - Öğretmen & Öğrenci Doğrudan Haberleşme Sistemi</title>
-  <meta name="description" content="Öğretmen ve öğrencilerin ders programlarını yükleyerek doğrudan eşleştiği ve ders duyurularının anında iletildiği sade üniversite iletişim sistemi.">
+  <meta name="description"
+    content="Öğretmen ve öğrencilerin ders programlarını yükleyerek doğrudan eşleştiği ve ders duyurularının anında iletildiği sade üniversite iletişim sistemi.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <!-- Mozilla PDF.js Kütüphanesi -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
+
 <body class="theme-light">
   <!-- Toast Bildirim Konteyneri -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -21,7 +26,14 @@
        ========================================================================== -->
   <div id="screen-role-select" class="role-select-screen">
     <div class="role-select-container">
-      
+      <div class="role-top-actions">
+        <button type="button" id="role-theme-toggle-btn" class="btn-theme-toggle" title="Tema Değiştir"
+          aria-label="Tema Değiştir">
+          <span class="theme-toggle-icon">🌙</span>
+          <span class="theme-toggle-label">Koyu Mod</span>
+        </button>
+      </div>
+
       <!-- Karşılama Başlığı -->
       <div class="role-select-header">
         <div class="portal-badge">
@@ -29,30 +41,35 @@
           <span>Üniversite Kampüs İletişim Portalı</span>
         </div>
         <h1 class="portal-title">Kampüs<span>Acil</span></h1>
-        <p class="portal-subtitle">Ders programı PDF'inizi yükleyin; öğretmen ve öğrenci aynı dersler üzerinden doğrudan eşleşsin, son dakika duyuruları anında ilgili öğrencilere ulaşsın.</p>
+        <p class="portal-subtitle">Ders programı PDF'inizi yükleyin; öğretmen ve öğrenci aynı dersler üzerinden doğrudan
+          eşleşsin, son dakika duyuruları anında ilgili öğrencilere ulaşsın.</p>
         <div class="portal-instruction">Lütfen giriş yapmak istediğiniz paneli seçiniz:</div>
       </div>
 
       <!-- İki Ayrı Seçim Kartı (Öğretmen & Öğrenci) -->
       <div class="role-cards-grid">
-        
+
         <!-- KART 1: ÖĞRETMEN GİRİŞİ -->
         <div class="role-card role-card-instructor" id="select-role-instructor">
           <div class="role-card-badge">Öğretmen Girişi</div>
           <div class="role-card-icon instructor-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
-              <path d="M6 6h10"/>
-              <path d="M6 10h10"/>
-              <path d="M6 14h6"/>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+              <path d="M6 6h10" />
+              <path d="M6 10h10" />
+              <path d="M6 14h6" />
             </svg>
           </div>
           <h2 class="role-card-title">Öğretmen Paneli</h2>
-          <p class="role-card-desc">Ders programınızı yükleyin; verdiğiniz dersler otomatik çıksın. Seçtiğiniz derse anında iptal veya duyuru gönderin.</p>
-          
+          <p class="role-card-desc">Ders programınızı yükleyin; verdiğiniz dersler otomatik çıksın. Seçtiğiniz derse
+            anında iptal veya duyuru gönderin.</p>
+
           <button class="btn btn-primary role-entry-btn" type="button">
             <span>Öğretmen Paneline Gir</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
           </button>
         </div>
 
@@ -60,17 +77,21 @@
         <div class="role-card role-card-student" id="select-role-student">
           <div class="role-card-badge badge-student">Öğrenci Girişi</div>
           <div class="role-card-icon student-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+              <path d="M6 12v5c3 3 9 3 12 0v-5" />
             </svg>
           </div>
           <h2 class="role-card-title">Öğrenci Paneli</h2>
-          <p class="role-card-desc">Ders programınızı yükleyin; aldığınız dersler belirlensin ve sadece sizin dersinize giren hocaların duyuruları ekranınıza gelsin.</p>
-          
+          <p class="role-card-desc">Ders programınızı yükleyin; aldığınız dersler belirlensin ve sadece sizin dersinize
+            giren hocaların duyuruları ekranınıza gelsin.</p>
+
           <button class="btn btn-student role-entry-btn" type="button">
             <span>Öğrenci Paneline Gir</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
           </button>
         </div>
 
@@ -84,7 +105,7 @@
        2. ÖĞRETMEN PANELİ (SADE & NET)
        ========================================================================== -->
   <div id="screen-instructor" class="screen-view hidden">
-    
+
     <!-- Öğretmen Header -->
     <header class="app-header header-instructor">
       <div class="header-inner container">
@@ -92,9 +113,9 @@
           <div class="logo-group">
             <div class="logo-icon logo-icon-instructor">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
-                <path d="M6 6h10"/>
-                <path d="M6 10h10"/>
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+                <path d="M6 6h10" />
+                <path d="M6 10h10" />
               </svg>
             </div>
             <div class="brand-text">
@@ -105,11 +126,16 @@
         </div>
 
         <div class="header-actions">
+          <button type="button" id="instructor-theme-toggle-btn" class="btn-theme-toggle" title="Tema Değiştir"
+            aria-label="Tema Değiştir">
+            <span class="theme-toggle-icon">🌙</span>
+            <span class="theme-toggle-label">Koyu Mod</span>
+          </button>
           <button id="instructor-logout-btn" class="btn-logout" title="Çıkış Yap">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
             <span>Çıkış Yap</span>
           </button>
@@ -119,15 +145,18 @@
 
     <!-- Öğretmen Ana Alan -->
     <main class="main-content container" style="max-width:960px; padding-top:24px; padding-bottom:48px;">
-      
+
       <!-- 1. ADIM: DERS PROGRAMI PDF'İ YÜKLEME KARTI -->
       <section class="card" style="margin-bottom:24px;">
-        <div class="card-header" style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
+        <div class="card-header"
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
           <div class="card-title-group">
             <span style="font-size:1.5rem;">📅</span>
             <div>
-              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">1. Haftalık Ders Programınızı Yükleyin</h2>
-              <p style="font-size:0.85rem; color:var(--color-text-muted);">PDF belgenizi yükleyin; yapay zeka girdiğiniz dersleri, günleri ve saatleri otomatik çıkarsın.</p>
+              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">1. Haftalık Ders
+                Programınızı Yükleyin</h2>
+              <p style="font-size:0.85rem; color:var(--color-text-muted);">PDF belgenizi yükleyin; yapay zeka girdiğiniz
+                dersleri, günleri ve saatleri otomatik çıkarsın.</p>
             </div>
           </div>
         </div>
@@ -135,12 +164,13 @@
         <input type="file" id="instructor-pdf-input" accept=".pdf,.txt,.text" style="display:none;">
         <div class="pdf-dropzone" id="instructor-pdf-dropzone">
           <div class="dropzone-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="svg-doc-icon">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="16" y1="13" x2="8" y2="13"/>
-              <line x1="16" y1="17" x2="8" y2="17"/>
-              <polyline points="10 9 9 9 8 9"/>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" class="svg-doc-icon">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
             </svg>
           </div>
           <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:4px; color:var(--color-text-main);">
@@ -163,18 +193,24 @@
         <div id="instructor-ai-progress" class="ai-scan-card hidden" style="margin-top:14px;">
           <div class="ai-scan-inner">
             <div class="doc-scan-spinner">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spinner-svg">
-                <circle cx="12" cy="12" r="9" stroke-opacity="0.2"/>
-                <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round"/>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                class="spinner-svg">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.2" />
+                <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round" />
               </svg>
             </div>
             <div class="ai-scan-details">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong id="instructor-scan-status-text" style="font-size:0.875rem;">Ders programı taranıyor ve dersler listeleniyor...</strong>
-                <span id="instructor-scan-percent" style="font-size:0.8125rem; font-weight:800; color:var(--color-primary);">0%</span>
+                <strong id="instructor-scan-status-text" style="font-size:0.875rem;">Ders programı taranıyor ve dersler
+                  listeleniyor...</strong>
+                <span id="instructor-scan-percent"
+                  style="font-size:0.8125rem; font-weight:800; color:var(--color-primary);">0%</span>
               </div>
-              <div class="progress-track" style="margin-top:6px; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
-                <div id="instructor-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #2563eb, #3b82f6); transition:width 0.2s ease;"></div>
+              <div class="progress-track"
+                style="margin-top:6px; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
+                <div id="instructor-progress-bar"
+                  style="width:0%; height:100%; background:linear-gradient(90deg, #2563eb, #3b82f6); transition:width 0.2s ease;">
+                </div>
               </div>
             </div>
           </div>
@@ -184,7 +220,8 @@
         <div style="margin-top:20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <h4 style="font-size:0.95rem; font-weight:800; color:var(--color-text-main);">Programınızdaki Dersler:</h4>
-            <button type="button" id="instructor-clear-schedule-btn" class="ticker-link" style="color:#ef4444; font-size:0.8125rem;">Programı Temizle</button>
+            <button type="button" id="instructor-clear-schedule-btn" class="ticker-link"
+              style="color:#ef4444; font-size:0.8125rem;">Programı Temizle</button>
           </div>
           <div id="instructor-courses-list" class="courses-grid">
             <!-- JS ile doldurulur -->
@@ -194,12 +231,15 @@
 
       <!-- 2. ADIM: SEÇİLİ DERSE DUYURU / İPTAL GÖNDERME KARTI -->
       <section class="card" style="margin-bottom:24px;">
-        <div class="card-header" style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
+        <div class="card-header"
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
           <div class="card-title-group">
             <span style="font-size:1.5rem;">📢</span>
             <div>
-              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">2. Öğrencilere Duyuru / İptal Gönder</h2>
-              <p style="font-size:0.85rem; color:var(--color-text-muted);">Mesajınız sadece seçtiğiniz dersi alan öğrencilerin ekranına anında iletilir.</p>
+              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">2. Öğrencilere Duyuru /
+                İptal Gönder</h2>
+              <p style="font-size:0.85rem; color:var(--color-text-muted);">Mesajınız sadece seçtiğiniz dersi alan
+                öğrencilerin ekranına anında iletilir.</p>
             </div>
           </div>
         </div>
@@ -214,18 +254,23 @@
 
           <!-- HIZLI MESAJ ŞABLONLARI -->
           <div class="form-group" style="margin-bottom:14px;">
-            <label class="form-label" style="font-weight:700; display:block; margin-bottom:8px;">⚡ Hızlı Şablon Seçin (Mesajı Otomatik Doldurur):</label>
+            <label class="form-label" style="font-weight:700; display:block; margin-bottom:8px;">⚡ Hızlı Şablon Seçin
+              (Mesajı Otomatik Doldurur):</label>
             <div class="quick-templates-wrap" style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn-template active" data-type="cancel" data-template="Bugünkü dersimiz sağlık raporum sebebiyle iptal edilmiştir. Telafi dersi tarihi daha sonra duyurulacaktır.">
+              <button type="button" class="btn-template active" data-type="cancel"
+                data-template="Bugünkü dersimiz sağlık raporum sebebiyle iptal edilmiştir. Telafi dersi tarihi daha sonra duyurulacaktır.">
                 🛑 Ders İptali
               </button>
-              <button type="button" class="btn-template" data-type="time" data-template="Bugünkü dersimizin başlangıç saati 14:00 olarak güncellenmiştir. Lütfen zamanında hazır bulununuz.">
+              <button type="button" class="btn-template" data-type="time"
+                data-template="Bugünkü dersimizin başlangıç saati 14:00 olarak güncellenmiştir. Lütfen zamanında hazır bulununuz.">
                 ⏰ Saat Değişikliği
               </button>
-              <button type="button" class="btn-template" data-type="room" data-template="Bugünkü dersimiz Amfi-1 yerine Bilgisayar Laboratuvarı-2 dersliğinde yapılacaktır.">
+              <button type="button" class="btn-template" data-type="room"
+                data-template="Bugünkü dersimiz Amfi-1 yerine Bilgisayar Laboratuvarı-2 dersliğinde yapılacaktır.">
                 🏢 Derslik Değişikliği
               </button>
-              <button type="button" class="btn-template" data-type="urgent" data-template="Dersimiz, sınav hazırlığı ve proje teslimi hakkında önemli bir bilgilendirme yapılmıştır.">
+              <button type="button" class="btn-template" data-type="urgent"
+                data-template="Dersimiz, sınav hazırlığı ve proje teslimi hakkında önemli bir bilgilendirme yapılmıştır.">
                 📢 Acil Duyuru
               </button>
             </div>
@@ -233,10 +278,13 @@
 
           <div class="form-group" style="margin-bottom:14px;">
             <label class="form-label" style="font-weight:700;">Duyuru / İptal Mesajınız:</label>
-            <textarea id="instructor-notice-text" class="form-input form-textarea" rows="3" placeholder="Örn: Arkadaşlar bugünkü dersimiz sağlık raporum sebebiyle iptal edilmiştir veya Amfi-2 yerine Lab-1'de yapılacaktır." required></textarea>
+            <textarea id="instructor-notice-text" class="form-input form-textarea" rows="3"
+              placeholder="Örn: Arkadaşlar bugünkü dersimiz sağlık raporum sebebiyle iptal edilmiştir veya Amfi-2 yerine Lab-1'de yapılacaktır."
+              required></textarea>
           </div>
 
-          <button type="submit" id="instructor-send-btn" class="btn btn-primary" style="width:100%; padding:12px; font-size:0.95rem;">
+          <button type="submit" id="instructor-send-btn" class="btn btn-primary"
+            style="width:100%; padding:12px; font-size:0.95rem;">
             🚀 Bu Dersi Alan Öğrencilere Anında Gönder
           </button>
         </form>
@@ -244,12 +292,14 @@
 
       <!-- 3. ADIM: GÖNDERİLEN DUYURULAR GEÇMİŞİ -->
       <section class="card">
-        <div class="card-header" style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="card-header"
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
           <div class="card-title-group">
             <span style="font-size:1.3rem;">📋</span>
             <h2 style="font-size:1.05rem; font-weight:800; color:var(--color-text-main);">Gönderdiğiniz Duyurular</h2>
           </div>
-          <button type="button" id="instructor-clear-notices-btn" class="ticker-link" style="font-size:0.8125rem;">Tümünü Temizle</button>
+          <button type="button" id="instructor-clear-notices-btn" class="ticker-link"
+            style="font-size:0.8125rem;">Tümünü Temizle</button>
         </div>
         <div id="instructor-sent-feed">
           <!-- JS ile doldurulur -->
@@ -264,7 +314,7 @@
        3. ÖĞRENCİ PANELİ (SADE & NET)
        ========================================================================== -->
   <div id="screen-student" class="screen-view hidden">
-    
+
     <!-- Öğrenci Header -->
     <header class="app-header header-student">
       <div class="header-inner container">
@@ -272,8 +322,8 @@
           <div class="logo-group">
             <div class="logo-icon logo-icon-student">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
               </svg>
             </div>
             <div class="brand-text">
@@ -284,11 +334,16 @@
         </div>
 
         <div class="header-actions">
+          <button type="button" id="student-theme-toggle-btn" class="btn-theme-toggle" title="Tema Değiştir"
+            aria-label="Tema Değiştir">
+            <span class="theme-toggle-icon">🌙</span>
+            <span class="theme-toggle-label">Koyu Mod</span>
+          </button>
           <button id="student-logout-btn" class="btn-logout" title="Çıkış Yap">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
             <span>Çıkış Yap</span>
           </button>
@@ -298,28 +353,34 @@
 
     <!-- Öğrenci Ana Alan -->
     <main class="main-content container" style="max-width:960px; padding-top:24px; padding-bottom:48px;">
-      
+
       <!-- 1. DERS PROGRAMI PDF'İ YÜKLEME KARTI -->
       <section class="card" style="margin-bottom:24px;">
-        <div class="card-header" style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
+        <div class="card-header"
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
           <div class="card-title-group">
             <span style="font-size:1.5rem;">📅</span>
             <div>
-              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">Ders Programınızı Yükleyin</h2>
-              <p style="font-size:0.85rem; color:var(--color-text-muted);">Kendi ders programınızı yükleyin; sistem aldığınız dersleri eşleştirsin ve sadece bu derslerin bildirimleri gelsin.</p>
+              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">Ders Programınızı Yükleyin
+              </h2>
+              <p style="font-size:0.85rem; color:var(--color-text-muted);">Kendi ders programınızı yükleyin; sistem
+                aldığınız dersleri eşleştirsin ve sadece bu derslerin bildirimleri gelsin.</p>
             </div>
           </div>
         </div>
 
         <input type="file" id="student-pdf-input" accept=".pdf,.txt,.text" style="display:none;">
-        <div class="pdf-dropzone student-dropzone" id="student-pdf-dropzone" style="background:#f0fdfa; border-color:var(--color-student);">
+        <div class="pdf-dropzone student-dropzone" id="student-pdf-dropzone"
+          style="background:#f0fdfa; border-color:var(--color-student);">
           <div class="dropzone-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="svg-doc-icon student-doc-icon" style="color:var(--color-student);">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="16" y1="13" x2="8" y2="13"/>
-              <line x1="16" y1="17" x2="8" y2="17"/>
-              <polyline points="10 9 9 9 8 9"/>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" class="svg-doc-icon student-doc-icon"
+              style="color:var(--color-student);">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
             </svg>
           </div>
           <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:4px; color:var(--color-text-main);">
@@ -342,18 +403,24 @@
         <div id="student-ai-progress" class="ai-scan-card hidden" style="margin-top:14px;">
           <div class="ai-scan-inner">
             <div class="doc-scan-spinner student-spinner" style="color:var(--color-student);">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spinner-svg">
-                <circle cx="12" cy="12" r="9" stroke-opacity="0.2"/>
-                <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round"/>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                class="spinner-svg">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.2" />
+                <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round" />
               </svg>
             </div>
             <div class="ai-scan-details">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong id="student-scan-status-text" style="font-size:0.875rem;">Ders programı taranıyor ve dersleriniz eşleştiriliyor...</strong>
-                <span id="student-scan-percent" style="font-size:0.8125rem; font-weight:800; color:var(--color-student);">0%</span>
+                <strong id="student-scan-status-text" style="font-size:0.875rem;">Ders programı taranıyor ve dersleriniz
+                  eşleştiriliyor...</strong>
+                <span id="student-scan-percent"
+                  style="font-size:0.8125rem; font-weight:800; color:var(--color-student);">0%</span>
               </div>
-              <div class="progress-track" style="margin-top:6px; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
-                <div id="student-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #10b981, #06b6d4); transition:width 0.2s ease;"></div>
+              <div class="progress-track"
+                style="margin-top:6px; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
+                <div id="student-progress-bar"
+                  style="width:0%; height:100%; background:linear-gradient(90deg, #10b981, #06b6d4); transition:width 0.2s ease;">
+                </div>
               </div>
             </div>
           </div>
@@ -362,8 +429,10 @@
         <!-- Aldığım Dersler -->
         <div style="margin-top:20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h4 style="font-size:0.95rem; font-weight:800; color:var(--color-text-main);">Aldığınız Dersler (Takip Edilen):</h4>
-            <button type="button" id="student-clear-enrollments-btn" class="ticker-link" style="color:#ef4444; font-size:0.8125rem;">Derslerimi Sıfırla</button>
+            <h4 style="font-size:0.95rem; font-weight:800; color:var(--color-text-main);">Aldığınız Dersler (Takip
+              Edilen):</h4>
+            <button type="button" id="student-clear-enrollments-btn" class="ticker-link"
+              style="color:#ef4444; font-size:0.8125rem;">Derslerimi Sıfırla</button>
           </div>
           <div id="student-courses-list" class="courses-grid">
             <!-- JS ile doldurulur -->
@@ -373,12 +442,15 @@
 
       <!-- 2. GELEN DERS BİLDİRİMLERİ (CANLI AKIŞ) -->
       <section class="card">
-        <div class="card-header" style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
+        <div class="card-header"
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
           <div class="card-title-group">
             <span style="font-size:1.5rem;">🔔</span>
             <div>
-              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">Canlı Ders Bildirimleriniz</h2>
-              <p style="font-size:0.85rem; color:var(--color-text-muted);">Sadece aldığınız derslerin hocalarından gelen duyuru ve iptaller burada listelenir.</p>
+              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">Canlı Ders Bildirimleriniz
+              </h2>
+              <p style="font-size:0.85rem; color:var(--color-text-muted);">Sadece aldığınız derslerin hocalarından gelen
+                duyuru ve iptaller burada listelenir.</p>
             </div>
           </div>
         </div>
@@ -391,6 +463,31 @@
     </main>
   </div>
 
+  <!-- ==========================================================================
+       4. DUYURU DETAY MODAL PENCERESİ
+       ========================================================================== -->
+  <div id="notice-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true"
+    aria-labelledby="notice-modal-title">
+    <div id="notice-modal-backdrop" class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div id="notice-modal-badges" class="notice-badges"></div>
+        <button type="button" id="notice-modal-close" class="modal-close-btn" aria-label="Modalı Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3 id="notice-modal-title" class="modal-title"></h3>
+        <div id="notice-modal-time" class="modal-time"></div>
+        <p id="notice-modal-message" class="modal-message"></p>
+        <div id="notice-modal-ack-count" class="modal-ack-info"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="notice-modal-favorite-btn" class="btn-favorite">☆ Önemli İşaretle</button>
+        <button type="button" id="notice-modal-ack-btn" class="btn-ack hidden">👁️ Okudum / Anladım</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
+
 </html>

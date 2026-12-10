@@ -61,7 +61,9 @@
 }
 
 /* Sıfırlama */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -100,8 +102,15 @@ body {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ==========================================================================
@@ -529,9 +538,20 @@ body {
 }
 
 @keyframes pulse-dot {
-  0% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.5; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.3);
+    opacity: 0.5;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 .ticker-label {
@@ -918,7 +938,9 @@ body {
   text-transform: uppercase;
 }
 
-.text-success { color: var(--color-success); }
+.text-success {
+  color: var(--color-success);
+}
 
 /* Formlar */
 .form-body {
@@ -1038,10 +1060,22 @@ body {
   height: 8px;
   border-radius: 50%;
 }
-.chip-color.red { background-color: var(--color-danger); }
-.chip-color.orange { background-color: var(--color-warning); }
-.chip-color.purple { background-color: var(--color-purple); }
-.chip-color.blue { background-color: var(--color-info); }
+
+.chip-color.red {
+  background-color: var(--color-danger);
+}
+
+.chip-color.orange {
+  background-color: var(--color-warning);
+}
+
+.chip-color.purple {
+  background-color: var(--color-purple);
+}
+
+.chip-color.blue {
+  background-color: var(--color-info);
+}
 
 /* Hızlı Gerekçe Hapları */
 .quick-reason-pills {
@@ -1153,9 +1187,17 @@ body {
   position: relative;
 }
 
-.recent-item.cancel { border-left-color: var(--color-danger); }
-.recent-item.room_change { border-left-color: var(--color-warning); }
-.recent-item.time_change { border-left-color: var(--color-purple); }
+.recent-item.cancel {
+  border-left-color: var(--color-danger);
+}
+
+.recent-item.room_change {
+  border-left-color: var(--color-warning);
+}
+
+.recent-item.time_change {
+  border-left-color: var(--color-purple);
+}
 
 .recent-item-header {
   display: flex;
@@ -1255,8 +1297,15 @@ body {
 }
 
 @keyframes slideInDown {
-  from { opacity: 0; transform: translateY(-16px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .notice-card.urgent-cancel {
@@ -1516,8 +1565,15 @@ body {
 }
 
 @keyframes toastSlideIn {
-  from { opacity: 0; transform: translateX(40px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .toast-icon {
@@ -1958,9 +2014,17 @@ body {
 }
 
 @keyframes pulse-border-red {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-  70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+  }
+
+  70% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
 }
 
 /* Modallar: Simülatör ve Program */
@@ -2431,18 +2495,262 @@ body {
   }
 
   /* Form & Butonlar */
-  .form-input, .form-textarea, .custom-select {
+  .form-input,
+  .form-textarea,
+  .custom-select {
     font-size: 0.9375rem;
     padding: 10px 12px;
   }
 
-  .btn-primary, .btn-student {
+  .btn-primary,
+  .btn-student {
     padding: 12px 16px;
     font-size: 0.9375rem;
   }
 }
 
+/* ==========================================================================
+   15. KULLANICI ETKİLEŞİMİ: TEMA GEÇİŞİ, FAVORİ BUTONU & DETAY MODALI
+   ========================================================================== */
+.role-top-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
 
+.btn-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
 
+.btn-theme-toggle:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
 
+.notice-actions-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
+.notice-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-favorite,
+.btn-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-detail:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.btn-favorite:hover {
+  border-color: #f59e0b;
+  color: #d97706;
+  background: #fffbeb;
+}
+
+.btn-favorite.active {
+  border-color: #f59e0b;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.notice-card.is-favorite {
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), var(--shadow-sm);
+}
+
+/* Detay Modal Penceresi */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.modal-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 540px;
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  padding: 22px;
+  animation: fadeIn 180ms ease-out;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.modal-close-btn:hover {
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+}
+
+.modal-body {
+  padding: 18px 0;
+}
+
+.modal-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+  margin-bottom: 4px;
+}
+
+.modal-time {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  margin-bottom: 14px;
+}
+
+.modal-message {
+  font-size: 0.975rem;
+  line-height: 1.6;
+  color: var(--color-text-main);
+  background: var(--color-surface-muted);
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  white-space: pre-wrap;
+}
+
+.modal-ack-info {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Koyu Mod (Dark Theme) */
+body.theme-dark {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-muted: #0f172a;
+  --color-border: #334155;
+  --color-border-focus: #475569;
+  --color-text-main: #f1f5f9;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-primary-light: rgba(37, 99, 235, 0.18);
+  --color-student-light: rgba(13, 148, 136, 0.18);
+  --color-danger-light: rgba(220, 38, 38, 0.18);
+  --color-warning-light: rgba(234, 88, 12, 0.18);
+  --color-purple-light: rgba(124, 58, 237, 0.18);
+  --color-success-light: rgba(5, 150, 105, 0.18);
+  --color-info-light: rgba(2, 132, 199, 0.18);
+}
+
+body.theme-dark .app-header,
+body.theme-dark .card,
+body.theme-dark .role-card,
+body.theme-dark .course-card-mini,
+body.theme-dark .notice-card {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+body.theme-dark .pdf-dropzone.student-dropzone {
+  background: rgba(13, 148, 136, 0.12) !important;
+}
+
+body.theme-dark .btn-favorite.active {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border-color: #d97706;
+}
+
+@media (max-width: 640px) {
+  .btn-theme-toggle .theme-toggle-label {
+    display: none;
+  }
+
+  .notice-actions-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .notice-card-actions {
+    justify-content: flex-start;
+  }
+}
