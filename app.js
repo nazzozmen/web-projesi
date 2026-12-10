@@ -40,6 +40,14 @@
     // Arayüzde: Hangi şablon butonunun renkli/aktif olduğunu ve bildirimin kırmızı/mor/turuncu etiketini belirler.
     selectedNoticeType: 'cancel',
 
+    // Arama, filtreleme ve sıralama durumları
+    filters: {
+      instructorCourses: { query: '', day: 'all', sort: 'default' },
+      instructorNotices: { query: '', category: 'all', sort: 'newest' },
+      studentCourses: { query: '', day: 'all', sort: 'default' },
+      studentNotices: { query: '', category: 'all', sort: 'newest' }
+    },
+
     // İki sekme arasında iletişim sağlayan BroadcastChannel nesnesi
     channel: null
   };
@@ -513,6 +521,7 @@
       this.bindStudentPDF();
       this.bindNoticeForm();
       this.bindClearButtons();
+      this.bindFilters();
       this.handleHashRouting();
       this.renderAll();
     },
@@ -800,6 +809,66 @@
       }
     },
 
+    // Arayüzde: Arama kutuları, kategori filtreleri ve sıralama seçicilerini bağlar
+    bindFilters() {
+      const bindCourseControls = (prefix, filterState, renderFn) => {
+        const searchInput = document.getElementById(`${prefix}-search`);
+        const daySelect = document.getElementById(`${prefix}-day-filter`);
+        const sortSelect = document.getElementById(`${prefix}-sort`);
+
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            filterState.query = e.target.value;
+            renderFn();
+          });
+        }
+        if (daySelect) {
+          daySelect.addEventListener('change', (e) => {
+            filterState.day = e.target.value;
+            renderFn();
+          });
+        }
+        if (sortSelect) {
+          sortSelect.addEventListener('change', (e) => {
+            filterState.sort = e.target.value;
+            renderFn();
+          });
+        }
+      };
+
+      const bindNoticeControls = (prefix, groupName, filterState, renderFn) => {
+        const searchInput = document.getElementById(`${prefix}-search`);
+        const sortSelect = document.getElementById(`${prefix}-sort`);
+        const chips = document.querySelectorAll(`.filter-chip[data-filter-group="${groupName}"]`);
+
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            filterState.query = e.target.value;
+            renderFn();
+          });
+        }
+        if (sortSelect) {
+          sortSelect.addEventListener('change', (e) => {
+            filterState.sort = e.target.value;
+            renderFn();
+          });
+        }
+        chips.forEach((chip) => {
+          chip.addEventListener('click', () => {
+            chips.forEach((c) => c.classList.remove('active'));
+            chip.classList.add('active');
+            filterState.category = chip.getAttribute('data-category') || 'all';
+            renderFn();
+          });
+        });
+      };
+
+      bindCourseControls('instructor-courses', State.filters.instructorCourses, () => this.renderInstructorCourses());
+      bindCourseControls('student-courses', State.filters.studentCourses, () => this.renderStudentCourses());
+      bindNoticeControls('instructor-notices', 'instructor-notices', State.filters.instructorNotices, () => this.renderInstructorSentFeed());
+      bindNoticeControls('student-notices', 'student-notices', State.filters.studentNotices, () => this.renderStudentFeed());
+    },
+
     // Arayüzdeki tüm dinamik bölümleri baştan sona günceller
     renderAll() {
       this.renderInstructorCourses();
@@ -824,7 +893,18 @@
         return;
       }
 
-      container.innerHTML = State.classes.map((c) => `
+      const filteredCourses = filterAndSortCourses(State.classes, State.filters.instructorCourses);
+      if (filteredCourses.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state-box">
+            <p>Eşleşen ders bulunamadı</p>
+            <small>Arama kelimesini veya gün filtresini değiştirerek tekrar deneyebilirsiniz.</small>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredCourses.map((c) => `
         <div class="course-card-mini">
           <div class="course-card-top">
             <span class="course-card-code">${escapeHTML(c.code)}</span>
@@ -873,7 +953,18 @@
         return;
       }
 
-      feed.innerHTML = State.notices.map((n) => {
+      const filteredNotices = filterAndSortNotices(State.notices, State.filters.instructorNotices);
+      if (filteredNotices.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state-box">
+            <p>Filtreye uygun duyuru bulunamadı</p>
+            <small>Arama kelimesini veya kategori seçimini değiştirerek tekrar deneyebilirsiniz.</small>
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = filteredNotices.map((n) => {
         const badgeInfo = getNoticeBadge(n.type);
         return `
           <div class="notice-card ${badgeInfo.cardClass}" style="margin-bottom:12px;">
@@ -922,20 +1013,28 @@
         State.studentEnrollments.includes(c.code.toUpperCase())
       );
 
-      if (enrolledCourses.length === 0) {
-        container.innerHTML = State.studentEnrollments.map((code) => `
-          <div class="course-card-mini student-card">
-            <div class="course-card-top">
-              <span class="course-card-code student-course-code">${escapeHTML(code)}</span>
-              <span class="course-card-day">Takipte</span>
-            </div>
-            <div class="course-card-name">${escapeHTML(code)} Dersi</div>
+      const baseCourses = enrolledCourses.length > 0
+        ? enrolledCourses
+        : State.studentEnrollments.map((code) => ({
+          code,
+          name: `${code} Dersi`,
+          day: 'Takipte',
+          time: '09:00 - 11:50',
+          room: 'Derslik'
+        }));
+
+      const filteredCourses = filterAndSortCourses(baseCourses, State.filters.studentCourses);
+      if (filteredCourses.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state-box">
+            <p>Eşleşen ders bulunamadı</p>
+            <small>Arama kelimesini veya gün filtresini değiştirerek tekrar deneyebilirsiniz.</small>
           </div>
-        `).join('');
+        `;
         return;
       }
 
-      container.innerHTML = enrolledCourses.map((c) => `
+      container.innerHTML = filteredCourses.map((c) => `
         <div class="course-card-mini student-card">
           <div class="course-card-top">
             <span class="course-card-code student-course-code">${escapeHTML(c.code)}</span>
@@ -981,9 +1080,20 @@
         return;
       }
 
+      const filteredNotices = filterAndSortNotices(myNotices, State.filters.studentNotices);
+      if (filteredNotices.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state-box">
+            <p>Filtreye uygun bildirim bulunamadı</p>
+            <small>Arama kelimesini veya kategori seçimini değiştirerek tekrar deneyebilirsiniz.</small>
+          </div>
+        `;
+        return;
+      }
+
       const myAcks = Storage.getMyAcks();
 
-      feed.innerHTML = myNotices.map((n) => {
+      feed.innerHTML = filteredNotices.map((n) => {
         const isAcked = myAcks.includes(n.id);
         const badgeInfo = getNoticeBadge(n.type);
         return `
@@ -1022,7 +1132,7 @@
   // ==========================================================================
   // 7. GLOBAL WINDOW FONKSİYONLARI (HTML içinden çağrılabilen buton aksiyonları)
   // ==========================================================================
-  
+
   // Arayüzde: Öğretmenin gönderdiği duyuruyu listeden silmesini sağlar
   window.kampusAcilDeleteNotice = function (noticeId) {
     if (confirm('Bu duyuruyu silmek istediğinize emin misiniz?')) {
@@ -1108,6 +1218,60 @@
     const diffHours = Math.floor(diffMin / 60);
     if (diffHours < 24) return `${diffHours} saat önce`;
     return `${Math.floor(diffHours / 24)} gün önce`;
+  }
+
+  // Ders kartlarını arama metni, gün filtresi ve sıralama ölçütüne göre süzer
+  function filterAndSortCourses(courses, filterState) {
+    const query = (filterState.query || '').trim().toLocaleLowerCase('tr');
+    const day = filterState.day || 'all';
+    const sort = filterState.sort || 'default';
+
+    let result = courses.filter((c) => {
+      const matchesDay = day === 'all' || (c.day || '').toLocaleLowerCase('tr') === day.toLocaleLowerCase('tr');
+      if (!matchesDay) return false;
+      if (!query) return true;
+
+      const haystack = `${c.code || ''} ${c.name || ''} ${c.day || ''} ${c.room || ''}`.toLocaleLowerCase('tr');
+      return haystack.includes(query);
+    });
+
+    if (sort === 'code-asc') {
+      result = [...result].sort((a, b) => (a.code || '').localeCompare(b.code || '', 'tr', { sensitivity: 'base' }));
+    } else if (sort === 'name-asc') {
+      result = [...result].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'tr', { sensitivity: 'base' }));
+    } else if (sort === 'name-desc') {
+      result = [...result].sort((a, b) => (b.name || '').localeCompare(a.name || '', 'tr', { sensitivity: 'base' }));
+    }
+
+    return result;
+  }
+
+  // Duyuru listesini arama metni, kategori ve sıralama ölçütüne göre süzer
+  function filterAndSortNotices(notices, filterState) {
+    const query = (filterState.query || '').trim().toLocaleLowerCase('tr');
+    const category = filterState.category || 'all';
+    const sort = filterState.sort || 'newest';
+
+    let result = notices.filter((n) => {
+      const matchesCategory = category === 'all' || (n.type || 'cancel') === category;
+      if (!matchesCategory) return false;
+      if (!query) return true;
+
+      const haystack = `${n.courseCode || ''} ${n.courseName || ''} ${n.message || ''}`.toLocaleLowerCase('tr');
+      return haystack.includes(query);
+    });
+
+    if (sort === 'newest') {
+      result = [...result].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    } else if (sort === 'oldest') {
+      result = [...result].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    } else if (sort === 'code-asc') {
+      result = [...result].sort((a, b) => (a.courseCode || '').localeCompare(b.courseCode || '', 'tr', { sensitivity: 'base' }));
+    } else if (sort === 'name-asc') {
+      result = [...result].sort((a, b) => (a.courseName || '').localeCompare(b.courseName || '', 'tr', { sensitivity: 'base' }));
+    }
+
+    return result;
   }
 
   // ==========================================================================
