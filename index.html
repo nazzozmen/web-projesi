@@ -225,6 +225,35 @@
             <button type="button" id="instructor-clear-schedule-btn" class="ticker-link"
               style="color:#ef4444; font-size:0.8125rem;">Programı Temizle</button>
           </div>
+          <div class="filter-toolbar">
+            <div class="filter-search-wrap">
+              <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="search" id="instructor-courses-search" class="form-input filter-search-input"
+                placeholder="Ders kodu, adı veya derslik ara..." aria-label="Öğretmen derslerinde ara">
+            </div>
+            <select id="instructor-courses-day-filter" class="form-input custom-select filter-select"
+              aria-label="Güne göre filtrele">
+              <option value="all">Tüm Günler</option>
+              <option value="Pazartesi">Pazartesi</option>
+              <option value="Salı">Salı</option>
+              <option value="Çarşamba">Çarşamba</option>
+              <option value="Perşembe">Perşembe</option>
+              <option value="Cuma">Cuma</option>
+              <option value="Cumartesi">Cumartesi</option>
+              <option value="Pazar">Pazar</option>
+            </select>
+            <select id="instructor-courses-sort" class="form-input custom-select filter-select"
+              aria-label="Dersleri sırala">
+              <option value="default">Varsayılan Sıra</option>
+              <option value="code-asc">Ders Kodu (A-Z)</option>
+              <option value="name-asc">Ders Adı (A-Z)</option>
+              <option value="name-desc">Ders Adı (Z-A)</option>
+            </select>
+          </div>
           <div id="instructor-courses-list" class="courses-grid">
             <!-- JS ile doldurulur -->
           </div>
@@ -302,6 +331,38 @@
           </div>
           <button type="button" id="instructor-clear-notices-btn" class="ticker-link"
             style="font-size:0.8125rem;">Tümünü Temizle</button>
+        </div>
+        <div class="filter-toolbar filter-toolbar-stack">
+          <div class="filter-toolbar-row">
+            <div class="filter-search-wrap">
+              <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="search" id="instructor-notices-search" class="form-input filter-search-input"
+                placeholder="Ders kodu, adı veya duyuru metni ara..." aria-label="Gönderilen duyurularda ara">
+            </div>
+            <select id="instructor-notices-sort" class="form-input custom-select filter-select"
+              aria-label="Duyuruları sırala">
+              <option value="newest">En Yeni</option>
+              <option value="oldest">En Eski</option>
+              <option value="code-asc">Ders Kodu (A-Z)</option>
+              <option value="name-asc">Ders Adı (A-Z)</option>
+            </select>
+          </div>
+          <div class="filter-chips" role="group" aria-label="Duyuru türüne göre filtrele">
+            <button type="button" class="filter-chip active" data-filter-group="instructor-notices"
+              data-category="all">Tümü</button>
+            <button type="button" class="filter-chip" data-filter-group="instructor-notices" data-category="cancel">🛑
+              Ders İptali</button>
+            <button type="button" class="filter-chip" data-filter-group="instructor-notices" data-category="time">⏰ Saat
+              Değişikliği</button>
+            <button type="button" class="filter-chip" data-filter-group="instructor-notices" data-category="room">🏢
+              Derslik Değişikliği</button>
+            <button type="button" class="filter-chip" data-filter-group="instructor-notices" data-category="urgent">📢
+              Acil Duyuru</button>
+          </div>
         </div>
         <div id="instructor-sent-feed">
           <!-- JS ile doldurulur -->
@@ -436,6 +497,35 @@
             <button type="button" id="student-clear-enrollments-btn" class="ticker-link"
               style="color:#ef4444; font-size:0.8125rem;">Derslerimi Sıfırla</button>
           </div>
+          <div class="filter-toolbar">
+            <div class="filter-search-wrap">
+              <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="search" id="student-courses-search" class="form-input filter-search-input"
+                placeholder="Ders kodu, adı veya derslik ara..." aria-label="Öğrenci derslerinde ara">
+            </div>
+            <select id="student-courses-day-filter" class="form-input custom-select filter-select"
+              aria-label="Güne göre filtrele">
+              <option value="all">Tüm Günler</option>
+              <option value="Pazartesi">Pazartesi</option>
+              <option value="Salı">Salı</option>
+              <option value="Çarşamba">Çarşamba</option>
+              <option value="Perşembe">Perşembe</option>
+              <option value="Cuma">Cuma</option>
+              <option value="Cumartesi">Cumartesi</option>
+              <option value="Pazar">Pazar</option>
+            </select>
+            <select id="student-courses-sort" class="form-input custom-select filter-select"
+              aria-label="Dersleri sırala">
+              <option value="default">Varsayılan Sıra</option>
+              <option value="code-asc">Ders Kodu (A-Z)</option>
+              <option value="name-asc">Ders Adı (A-Z)</option>
+              <option value="name-desc">Ders Adı (Z-A)</option>
+            </select>
+          </div>
           <div id="student-courses-list" class="courses-grid">
             <!-- JS ile doldurulur -->
           </div>
@@ -454,6 +544,39 @@
               <p style="font-size:0.85rem; color:var(--color-text-muted);">Sadece aldığınız derslerin hocalarından gelen
                 duyuru ve iptaller burada listelenir.</p>
             </div>
+          </div>
+        </div>
+
+        <div class="filter-toolbar filter-toolbar-stack">
+          <div class="filter-toolbar-row">
+            <div class="filter-search-wrap">
+              <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="search" id="student-notices-search" class="form-input filter-search-input"
+                placeholder="Ders kodu, adı veya bildirim metni ara..." aria-label="Canlı bildirimlerde ara">
+            </div>
+            <select id="student-notices-sort" class="form-input custom-select filter-select"
+              aria-label="Bildirimleri sırala">
+              <option value="newest">En Yeni</option>
+              <option value="oldest">En Eski</option>
+              <option value="code-asc">Ders Kodu (A-Z)</option>
+              <option value="name-asc">Ders Adı (A-Z)</option>
+            </select>
+          </div>
+          <div class="filter-chips" role="group" aria-label="Bildirim türüne göre filtrele">
+            <button type="button" class="filter-chip student-chip active" data-filter-group="student-notices"
+              data-category="all">Tümü</button>
+            <button type="button" class="filter-chip student-chip" data-filter-group="student-notices"
+              data-category="cancel">🛑 Ders İptali</button>
+            <button type="button" class="filter-chip student-chip" data-filter-group="student-notices"
+              data-category="time">⏰ Saat Değişikliği</button>
+            <button type="button" class="filter-chip student-chip" data-filter-group="student-notices"
+              data-category="room">🏢 Derslik Değişikliği</button>
+            <button type="button" class="filter-chip student-chip" data-filter-group="student-notices"
+              data-category="urgent">📢 Acil Duyuru</button>
           </div>
         </div>
 

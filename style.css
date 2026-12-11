@@ -2754,3 +2754,124 @@ body.theme-dark .btn-favorite.active {
     justify-content: flex-start;
   }
 }
+
+/* ==========================================================================
+   16. ARAMA, FİLTRELEME VE SIRALAMA ARAÇ ÇUBUKLARI
+   ========================================================================== */
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 12px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.filter-toolbar-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.filter-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.filter-search-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.filter-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+.filter-search-input {
+  padding-left: 36px;
+  font-size: 0.875rem;
+}
+
+.filter-select {
+  flex: 0 1 190px;
+  width: auto;
+  min-width: 150px;
+  font-size: 0.875rem;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all var(--transition-fast);
+}
+
+.filter-chip:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.filter-chip.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+}
+
+.filter-chip.student-chip:hover {
+  border-color: var(--color-student);
+  color: var(--color-student);
+  background: var(--color-student-light);
+}
+
+.filter-chip.student-chip.active {
+  border-color: var(--color-student);
+  background: var(--color-student);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.22);
+}
+
+@media (max-width: 640px) {
+  .filter-toolbar,
+  .filter-toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-search-wrap,
+  .filter-select {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .filter-chip {
+    font-size: 0.75rem;
+    padding: 5px 10px;
+  }
+}
