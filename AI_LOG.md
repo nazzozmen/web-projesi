@@ -22,10 +22,10 @@ Bu doküman, söz konusu sistemin yapay zeka (AI) destekli eşli programlama (pa
 
 ## 🧭 2. Yapay Zeka ile Geliştirme Süreci ve İterasyon Aşamaları
 
-Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka iş birliğine dayalı **5 temel iterasyon** üzerinden yürütülmüştür:
+Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka iş birliğine dayalı **8 temel iterasyon** üzerinden yürütülmüştür:
 
 ```
-[İterasyon 1: İhtiyaç Analizi] ➔ [İterasyon 2: Ayrık Mimari] ➔ [İterasyon 3: PDF OCR & Parser] ➔ [İterasyon 4: UX Sadeleştirme] ➔ [İterasyon 5: Mobil & Profesyonelleşme]
+[İterasyon 1-5: Çekirdek Mimari & Mobil UX] ➔ [İterasyon 6: Arama, Filtreleme & Sıralama] ➔ [İterasyon 7: Kullanıcı Etkileşimi] ➔ [İterasyon 8: Excel & Tablo Ayrıştırma]
 ```
 
 ### İterasyon 1: Temsilcisiz İletişim ve Problem Tespiti
@@ -47,6 +47,21 @@ Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka
 ### İterasyon 5: Kurumsal Görünüm ve %100 Mobil Uyumluluk
 - **Kullanıcı İhtiyacı:** *"Robot emojileri kalksın, daha profesyonel olsun ve mobile tam uygun olsun."*
 - **Yapay Zeka Çözümü:** Robot ve oyuncakvari emojiler kurumsal üniversite SVG ikonları ve banka/portal düzeyinde zarif spinner yükleme halkalarıyla değiştirildi. Telefondan erişim için yatay kaydırılabilir dokunmatik şablonlar ve tek sütunlu duyarlı (responsive) grid sistemi uygulandı.
+
+### İterasyon 6: Anlık Arama, Filtreleme ve Sıralama (`feature/arama-filtreleme`)
+- **Kullanıcı İhtiyacı:** *"Ders kartları ve duyuru listelerinde metin girişine göre anlık arama, kategori/gün filtreleme ve tarih/alfabetik sıralama özellikleri eklensin."*
+- **Yapay Zeka Çözümü:** Hem Öğretmen hem de Öğrenci panellerindeki ders kartları ve duyuru akışları için araç çubukları (`.filter-toolbar`) eklendi. `filterAndSortCourses()` ve `filterAndSortNotices()` fonksiyonları ile Türkçe karakter duyarlı (`localeCompare(..., 'tr')`) anlık arama, gün/kategori çipleri (`.filter-chip`) ve tarih/alfabetik sıralama sağlandı.
+
+### İterasyon 7: Zengin Kullanıcı Etkileşimi (`feature/kullanici-etkilesimi`)
+- **Kullanıcı İhtiyacı:** *"Tema geçişi, duyuru detay modal penceresi ve favori/önemli işaretleme gibi kullanıcı etkileşimleri eklensin."*
+- **Yapay Zeka Çözümü:**
+  - **Açık / Koyu Mod:** Giriş ekranı ve panel üst barlarına tema değiştirme butonları (`.btn-theme-toggle`) eklendi; tercih `localStorage` (`kampus_acil_clean_theme`) üzerinde saklandı.
+  - **Duyuru Detay Modalı:** `#notice-detail-modal` ile kartlardaki `🔍 Detay` butonundan açılan, tam mesajı, gönderim tarihini ve okunma sayısını gösteren, `Escape` tuşu ve arka plan tıklamasıyla kapanan modal pencere eklendi.
+  - **Önemli / Favori İşaretleme:** Duyuru kartlarına `☆ Önemli` / `★ Önemli` butonu eklendi; seçimler `localStorage` (`kampus_acil_clean_favorites`) ile kalıcı hale getirildi.
+
+### İterasyon 8: Excel (`.xlsx` / `.xls` / `.csv`) Desteği ve Akıllı Tablo Ayrıştırma
+- **Kullanıcı İhtiyacı:** *"Excel dosyası yüklendiğinde dersler tespit edilemiyor ve haftalık tablo PDF'lerinde boş saat satırları sahte ders olarak görünüyor."*
+- **Yapay Zeka Çözümü:** **SheetJS (`xlsx.full.min.js`)** entegre edilerek `.xlsx`, `.xls` ve `.csv` dosyalarının hem satır bazlı hem de gün sütunlu matris yapıda okunması (`convertTableRowsToLines()`) sağlandı. PDF tarafında ise X/Y koordinatlarına göre tablo sütunlarını günlerle eşleştiren `tryExtractPdfTable()` eklendi ve ders adı/kodu içermeyen boş saat satırlarının elenmesi sağlandı.
 
 ---
 
@@ -81,6 +96,10 @@ Ağ üzerinden harici bir `.mp3` veya `.wav` dosyası indirmek yerine, tarayıc�
 - 2. Frekans: `1174.66 Hz` (D6 notası - 0.50 saniye)
 Bu yöntemle ses sıfır gecikmeyle (zero-latency) ve %100 çevrimdışı çalınabilmektedir.
 
+### 3.6. Excel / Tablo Ayrıştırma ve Etkileşim Kalıcılığı
+- **Çoklu Format Desteği:** `AIPdfExtractor.extractTextFromFile()` yalnızca `.pdf` ve `.txt` değil, `SheetJS` üzerinden `.xlsx`, `.xls` ve `.csv` dosyalarını da okuyarak gün/saat tabanlı satırlara dönüştürür (`convertTableRowsToLines()` ve `tryExtractPdfTable()`).
+- **Yerel Tercih ve Etkileşim Yönetimi:** Kullanıcının tema tercihi (`kampus_acil_clean_theme`), önemli işaretlediği duyurular (`kampus_acil_clean_favorites`) ve okundu onayları (`kampus_acil_clean_acks`) tamamen istemci tarafında `localStorage` üzerinde tutulur.
+
 ---
 
 ## 🎨 4. Kullanıcı Deneyimi (UX) ve Hızlı Mesaj Şablonları
@@ -110,5 +129,6 @@ Bu mimaride yapay zekanın sağladığı en önemli avantajlardan biri **Veri Gi
 Yapay zeka eşliğinde geliştirilen bu projede:
 - Üniversite derslik ve hoca-öğrenci iletişimindeki kopukluklar giderilmiştir.
 - Karmaşık veritabanı ve sunucu kurulumlarına ihtiyaç duyulmadan, tamamen saf web teknolojileriyle kurumsal standartta çalışan bir platform üretilmiştir.
-- Hem masaüstü hem de mobil cihazlarda kusursuz çalışan, erişilebilir ve modern bir kullanıcı arayüzü elde edilmiştir.
+- PDF ve Excel (`.xlsx`, `.xls`, `.csv`) ders programlarını ayrıştırabilen, anlık arama/filtreleme/sıralama sunan, koyu mod, detay modalı ve favori işaretleme özelliklerine sahip, masaüstü ve mobilde uyumlu modern bir kullanıcı arayüzü elde edilmiştir.
+- `verify.py` doğrulama betiği ile `index.html` ve `app.js` arasındaki tüm DOM ID bağlantıları ve sözdizimi bütünlüğü test edilmiştir.
 

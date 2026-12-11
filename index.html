@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="style.css">
   <!-- Mozilla PDF.js Kütüphanesi -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- SheetJS (Excel .xlsx / .xls / .csv) Kütüphanesi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 
 <body class="theme-light">
@@ -161,7 +163,7 @@
           </div>
         </div>
 
-        <input type="file" id="instructor-pdf-input" accept=".pdf,.txt,.text" style="display:none;">
+        <input type="file" id="instructor-pdf-input" accept=".pdf,.txt,.text,.xlsx,.xls,.csv" style="display:none;">
         <div class="pdf-dropzone" id="instructor-pdf-dropzone">
           <div class="dropzone-icon">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -369,7 +371,7 @@
           </div>
         </div>
 
-        <input type="file" id="student-pdf-input" accept=".pdf,.txt,.text" style="display:none;">
+        <input type="file" id="student-pdf-input" accept=".pdf,.txt,.text,.xlsx,.xls,.csv" style="display:none;">
         <div class="pdf-dropzone student-dropzone" id="student-pdf-dropzone"
           style="background:#f0fdfa; border-color:var(--color-student);">
           <div class="dropzone-icon">

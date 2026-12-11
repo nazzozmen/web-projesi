@@ -286,11 +286,31 @@
       }
     },
 
-    // 1. PDF dosyasındaki tüm sayfaları tarayıp satır satır düz metne çevirir
+    // 1. PDF, Excel (.xlsx/.xls/.csv) veya metin dosyasından satır satır okunabilir veri çıkarır
     async extractTextFromFile(file) {
       this.init();
       const fileName = file.name ? file.name.toLowerCase() : '';
       const isPdf = file.type === 'application/pdf' || fileName.endsWith('.pdf');
+      const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv');
+
+      if (isExcel && window.XLSX) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const workbook = window.XLSX.read(arrayBuffer, { type: 'array' });
+          const allLines = [];
+
+          workbook.SheetNames.forEach((sheetName) => {
+            const sheet = workbook.Sheets[sheetName];
+            const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            const lines = this.convertTableRowsToLines(rows);
+            allLines.push(...lines);
+          });
+
+          if (allLines.length > 0) return allLines.join('\n');
+        } catch (err) {
+          console.warn('Excel okuma hatası:', err);
+        }
+      }
 
       if (isPdf && window.pdfjsLib) {
         try {
@@ -298,23 +318,40 @@
           const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
           let fullText = '';
 
-          // Her sayfayı tek tek dolaş ve metin katmanını oku
+          // Her sayfayı tek tek dolaş ve konum (X/Y) bilgisiyle metin katmanını oku
           for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
             const page = await pdfDoc.getPage(pageNum);
             const content = await page.getTextContent();
-            let pageText = '';
-            let lastY = null;
+            const items = content.items
+              .filter((it) => it.str && it.str.trim().length > 0)
+              .map((it) => ({
+                str: it.str.trim(),
+                x: it.transform[4],
+                y: it.transform[5]
+              }));
 
-            for (const item of content.items) {
-              if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) {
-                pageText += '\n';
-              } else if (pageText.length > 0 && !pageText.endsWith(' ') && !pageText.endsWith('\n')) {
-                pageText += ' ';
+            // Y değerine göre (yukarıdan aşağıya) satır grupları oluştur
+            items.sort((a, b) => b.y - a.y || a.x - b.x);
+            const yRows = [];
+            for (const item of items) {
+              const lastRow = yRows[yRows.length - 1];
+              if (lastRow && Math.abs(lastRow.y - item.y) <= 6) {
+                lastRow.items.push(item);
+              } else {
+                yRows.push({ y: item.y, items: [item] });
               }
-              pageText += item.str;
-              lastY = item.transform[5];
             }
-            fullText += pageText + '\n';
+
+            // Tablo (gün sütunları) varsa sütunlara göre eşleştir, yoksa satır satır birleştir
+            const tableText = this.tryExtractPdfTable(yRows);
+            if (tableText) {
+              fullText += tableText + '\n';
+            } else {
+              for (const row of yRows) {
+                row.items.sort((a, b) => a.x - b.x);
+                fullText += row.items.map((i) => i.str).join(' ') + '\n';
+              }
+            }
           }
 
           if (fullText.trim().length > 0) return fullText;
@@ -323,13 +360,129 @@
         }
       }
 
-      // PDF değilse veya hata verirse FileReader ile düz metin oku
+      // PDF/Excel değilse veya hata verirse FileReader ile düz metin oku
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => resolve(e.target.result || '');
         reader.onerror = () => reject(new Error('Dosya okunamadı'));
         reader.readAsText(file, 'UTF-8');
       });
+    },
+
+    // Excel 2D tablo satırlarını gün/saat bilgisi korunmuş satırlara dönüştürür
+    convertTableRowsToLines(rows) {
+      const dayRegex = /(Pazartesi|Salı|Sali|Çarşamba|Carsamba|Perşembe|Persembe|Cuma|Cumartesi|Pazar)/i;
+      let dayColumns = null;
+      const lines = [];
+
+      for (const row of rows) {
+        if (!Array.isArray(row)) continue;
+        const cells = row.map((c) => String(c == null ? '' : c).replace(/\s+/g, ' ').trim());
+        const nonEmpty = cells.filter(Boolean);
+        if (nonEmpty.length === 0) continue;
+
+        // Bu satırda 2 veya daha fazla gün başlığı varsa matris tablo başlığı olarak işaretle
+        const foundDayCols = [];
+        cells.forEach((cell, colIdx) => {
+          const m = cell.match(dayRegex);
+          if (m) foundDayCols.push({ colIdx, day: m[1] });
+        });
+
+        if (foundDayCols.length >= 2) {
+          dayColumns = foundDayCols;
+          continue;
+        }
+
+        if (dayColumns) {
+          // Satırdaki saat bilgisini bul (genelde ilk sütunda olur)
+          const rowTimeCell = cells.find((c) => /(\d{1,2})[:.](\d{2})/.test(c)) || '';
+          dayColumns.forEach(({ colIdx, day }) => {
+            const cellVal = cells[colIdx];
+            if (!cellVal || dayRegex.test(cellVal) && !/(\d{1,2})[:.](\d{2})/.test(cellVal)) return;
+            // Sadece saat yazan hücreleri atla
+            if (/^(\d{1,2}[:.]\d{2})(\s*[-–]\s*\d{1,2}[:.]\d{2})?$/.test(cellVal)) return;
+            const timePart = /(\d{1,2})[:.](\d{2})/.test(cellVal) ? '' : rowTimeCell;
+            lines.push(`${day} ${timePart} | ${cellVal}`.trim());
+          });
+        } else {
+          lines.push(nonEmpty.join(' | '));
+        }
+      }
+
+      return lines;
+    },
+
+    // PDF içinde gün sütunlarından oluşan haftalık tablo varsa X koordinatına göre dersleri eşleştirir
+    tryExtractPdfTable(yRows) {
+      const dayRegex = /\b(Pazartesi|Salı|Sali|Çarşamba|Carsamba|Perşembe|Persembe|Cuma|Cumartesi|Pazar)\b/i;
+      let headerIdx = -1;
+      let dayCols = [];
+
+      for (let i = 0; i < yRows.length; i++) {
+        const matches = [];
+        for (const item of yRows[i].items) {
+          const m = item.str.match(dayRegex);
+          if (m) matches.push({ day: m[1], x: item.x });
+        }
+        if (matches.length >= 2) {
+          headerIdx = i;
+          dayCols = matches.sort((a, b) => a.x - b.x);
+          break;
+        }
+      }
+
+      if (headerIdx === -1) return null;
+
+      // Sütun başlıklarının solundaki saat sütunu sınırını belirle
+      const firstDayX = dayCols[0].x - 35;
+      const lines = [];
+      let currentRowTime = '';
+
+      for (let i = headerIdx + 1; i < yRows.length; i++) {
+        const rowItems = yRows[i].items;
+        const rowText = rowItems.map((it) => it.str).join(' ');
+        const timeMatch = rowText.match(/(\d{1,2}[:.]\d{2})(?:\s*[-–]\s*(\d{1,2}[:.]\d{2}))?/);
+
+        // Sol sütunda saat varsa aktif satır saatini güncelle
+        const leftTimeItems = rowItems.filter((it) => it.x < firstDayX && /(\d{1,2})[:.](\d{2})/.test(it.str));
+        if (leftTimeItems.length > 0) {
+          const leftStr = leftTimeItems.map((it) => it.str).join(' ');
+          const lm = leftStr.match(/(\d{1,2}[:.]\d{2})(?:\s*[-–]\s*(\d{1,2}[:.]\d{2}))?/);
+          if (lm) currentRowTime = lm[0];
+        } else if (timeMatch && rowItems.every((it) => /(\d{1,2}[:.]\d{2})|[-–]/.test(it.str))) {
+          currentRowTime = timeMatch[0];
+          continue;
+        }
+
+        // Gün sütunlarına düşen metinleri en yakın gün sütununa ata
+        const buckets = new Map();
+        for (const item of rowItems) {
+          if (item.x < firstDayX) continue;
+          if (/^(\d{1,2}[:.]\d{2})(\s*[-–]\s*\d{1,2}[:.]\d{2})?$/.test(item.str)) continue;
+
+          let nearest = dayCols[0];
+          let minDist = Math.abs(item.x - nearest.x);
+          for (const col of dayCols) {
+            const d = Math.abs(item.x - col.x);
+            if (d < minDist) {
+              minDist = d;
+              nearest = col;
+            }
+          }
+          if (!buckets.has(nearest.day)) buckets.set(nearest.day, []);
+          buckets.get(nearest.day).push(item.str);
+        }
+
+        buckets.forEach((parts, day) => {
+          const cellText = parts.join(' ').trim();
+          if (cellText.length >= 3) {
+            const timePart = currentRowTime || '09:00 - 09:50';
+            lines.push(`${day} ${timePart} | ${cellText}`);
+          }
+        });
+      }
+
+      return lines.length > 0 ? lines.join('\n') : null;
     },
 
     // 2. Ham metin içinden Günleri, Saatleri, Ders Kodlarını ve Derslikleri çıkarır
@@ -395,8 +548,12 @@
         if (roomMatch) nameClean = nameClean.replace(roomMatch[0], ' ');
 
         let courseName = nameClean.replace(/\s+/g, ' ').trim();
+        // Sadece saat/gün içeren boş satırları sahte "Üniversite Dersi" olarak ekleme
+        if ((!courseName || courseName.length < 2) && !courseCode) {
+          continue;
+        }
         if (!courseName || courseName.length < 2) {
-          courseName = courseCode ? `${courseCode} Dersi` : 'Üniversite Dersi';
+          courseName = `${courseCode} Dersi`;
         }
 
         if (!courseCode) {
@@ -488,7 +645,7 @@
           const courses = this.parseSchedule(raw);
 
           if (courses.length === 0) {
-            Toast.show('Ders Bulunamadı', 'PDF içinde gün ve saat formatında ders tespit edilemedi. Lütfen geçerli bir üniversite programı yükleyiniz.', 'warning');
+            Toast.show('Ders Bulunamadı', 'Belge içinde gün, saat ve ders bilgisi tespit edilemedi. Lütfen geçerli bir PDF veya Excel (.xlsx/.csv) programı yükleyiniz.', 'warning');
             return;
           }
 
@@ -496,7 +653,7 @@
           Toast.show('Program Yüklendi', `${courses.length} adet ders belgeden başarıyla sisteme aktarıldı.`, 'success');
         } catch (err) {
           console.error(err);
-          Toast.show('Hata', 'PDF okunurken bir hata oluştu.', 'danger');
+          Toast.show('Hata', 'Belge okunurken bir hata oluştu.', 'danger');
         }
       });
     },
