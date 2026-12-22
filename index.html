@@ -29,6 +29,9 @@
   <div id="screen-role-select" class="role-select-screen">
     <div class="role-select-container">
       <div class="role-top-actions">
+        <button type="button" id="select-role-admin" class="btn-admin-entry" title="Yönetim Panelini Aç">
+          <span>🛡️ Yönetim Paneli</span>
+        </button>
         <button type="button" id="role-theme-toggle-btn" class="btn-theme-toggle" title="Tema Değiştir"
           aria-label="Tema Değiştir">
           <span class="theme-toggle-icon">🌙</span>
@@ -145,78 +148,51 @@
       </div>
     </header>
 
-    <!-- Öğretmen Ana Alan -->
-    <main class="main-content container" style="max-width:960px; padding-top:24px; padding-bottom:48px;">
+    <!-- Öğretmen Paneli Sekme Çubuğu -->
+    <div class="panel-tabs-wrap container">
+      <div class="panel-tabs-bar" role="tablist" aria-label="Öğretmen Paneli Görünümleri">
+        <button type="button" class="panel-tab-btn active" data-panel="instructor" data-tab="notices">📢 Duyuru Gönder &amp; Geçmiş</button>
+        <button type="button" class="panel-tab-btn" data-panel="instructor" data-tab="courses">📅 Dersleri Listele</button>
+      </div>
+    </div>
 
-      <!-- 1. ADIM: DERS PROGRAMI PDF'İ YÜKLEME KARTI -->
-      <section class="card" style="margin-bottom:24px;">
+    <!-- Öğretmen Ana Alan -->
+    <main class="main-content container panel-grid panel-grid-2" style="padding-top:12px;">
+
+      <!-- 1. ADIM: DERS PROGRAMI KARTI (Dersleri Listele sekmesinde tam genişlik) -->
+      <section id="instructor-courses-section" class="card panel-card panel-full hidden">
         <div class="card-header"
-          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
           <div class="card-title-group">
             <span style="font-size:1.5rem;">📅</span>
             <div>
               <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">1. Haftalık Ders
-                Programınızı Yükleyin</h2>
-              <p style="font-size:0.85rem; color:var(--color-text-muted);">PDF belgenizi yükleyin; yapay zeka girdiğiniz
-                dersleri, günleri ve saatleri otomatik çıkarsın.</p>
+                Programınız</h2>
+              <p style="font-size:0.85rem; color:var(--color-text-muted);">Girdiğiniz dersleri haftalık programınıza
+                ekleyin; seçtiğiniz derse anında duyuru gönderin.</p>
             </div>
           </div>
+          <button type="button" id="instructor-toggle-add-btn" class="btn btn-primary btn-sm-add">+ Ekle</button>
         </div>
 
-        <input type="file" id="instructor-pdf-input" accept=".pdf,.txt,.text,.xlsx,.xls,.csv" style="display:none;">
-        <div class="pdf-dropzone" id="instructor-pdf-dropzone">
-          <div class="dropzone-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-              stroke-linecap="round" stroke-linejoin="round" class="svg-doc-icon">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
+        <!-- Manuel Ders Programı Oluşturma Formu -->
+        <form id="instructor-manual-course-form" class="manual-course-form hidden" style="margin-top:0; margin-bottom:16px;">
+          <div class="manual-form-title">✏️ Kendi Haftalık Programınıza Ders Ekleyin</div>
+          <div class="manual-form-grid">
+            <input type="text" id="instructor-manual-name" class="form-input" placeholder="Ders Adı (Örn: Veri Yapıları)" required>
+            <select id="instructor-manual-day" class="form-input custom-select" required>
+              <option value="Pazartesi">Pazartesi</option>
+              <option value="Salı">Salı</option>
+              <option value="Çarşamba">Çarşamba</option>
+              <option value="Perşembe">Perşembe</option>
+              <option value="Cuma">Cuma</option>
+              <option value="Cumartesi">Cumartesi</option>
+              <option value="Pazar">Pazar</option>
+            </select>
+            <input type="text" id="instructor-manual-time" class="form-input" placeholder="Saat (Örn: 09:00 - 11:50)" required>
+            <button type="submit" class="btn btn-primary manual-add-btn">➕ Programa Ekle</button>
           </div>
-          <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:4px; color:var(--color-text-main);">
-            Haftalık Ders Programı (PDF) Yükleyin
-          </h3>
-          <p style="font-size:0.8125rem; color:var(--color-text-muted); margin-bottom:14px;">
-            Ders programı belgenizi yükleyerek girdiğiniz dersleri, gün ve saatlerini doğrudan sisteme aktarabilirsiniz.
-          </p>
-          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="instructor-btn-browse-pdf">
-              📁 PDF Dosyası Seç
-            </button>
-            <button type="button" class="btn btn-outline" id="instructor-btn-sample-pdf">
-              ⚡ Örnek Programı Yükle
-            </button>
-          </div>
-        </div>
-
-        <!-- Tarama İlerlemesi -->
-        <div id="instructor-ai-progress" class="ai-scan-card hidden" style="margin-top:14px;">
-          <div class="ai-scan-inner">
-            <div class="doc-scan-spinner">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                class="spinner-svg">
-                <circle cx="12" cy="12" r="9" stroke-opacity="0.2" />
-                <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div class="ai-scan-details">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong id="instructor-scan-status-text" style="font-size:0.875rem;">Ders programı taranıyor ve dersler
-                  listeleniyor...</strong>
-                <span id="instructor-scan-percent"
-                  style="font-size:0.8125rem; font-weight:800; color:var(--color-primary);">0%</span>
-              </div>
-              <div class="progress-track"
-                style="margin-top:6px; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
-                <div id="instructor-progress-bar"
-                  style="width:0%; height:100%; background:linear-gradient(90deg, #2563eb, #3b82f6); transition:width 0.2s ease;">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        </form>
 
         <!-- Çıkarılan Dersler Listesi -->
         <div style="margin-top:20px;">
@@ -233,7 +209,7 @@
                 <path d="m21 21-4.3-4.3" />
               </svg>
               <input type="search" id="instructor-courses-search" class="form-input filter-search-input"
-                placeholder="Ders kodu, adı veya derslik ara..." aria-label="Öğretmen derslerinde ara">
+                placeholder="Ders adı, gün veya öğretim elemanı ara..." aria-label="Öğretmen derslerinde ara">
             </div>
             <select id="instructor-courses-day-filter" class="form-input custom-select filter-select"
               aria-label="Güne göre filtrele">
@@ -249,7 +225,6 @@
             <select id="instructor-courses-sort" class="form-input custom-select filter-select"
               aria-label="Dersleri sırala">
               <option value="default">Varsayılan Sıra</option>
-              <option value="code-asc">Ders Kodu (A-Z)</option>
               <option value="name-asc">Ders Adı (A-Z)</option>
               <option value="name-desc">Ders Adı (Z-A)</option>
             </select>
@@ -261,7 +236,7 @@
       </section>
 
       <!-- 2. ADIM: SEÇİLİ DERSE DUYURU / İPTAL GÖNDERME KARTI -->
-      <section class="card" style="margin-bottom:24px;">
+      <section id="instructor-send-section" class="card panel-card">
         <div class="card-header"
           style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
           <div class="card-title-group">
@@ -322,7 +297,7 @@
       </section>
 
       <!-- 3. ADIM: GÖNDERİLEN DUYURULAR GEÇMİŞİ -->
-      <section class="card">
+      <section id="instructor-history-section" class="card panel-card">
         <div class="card-header"
           style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
           <div class="card-title-group">
@@ -341,13 +316,12 @@
                 <path d="m21 21-4.3-4.3" />
               </svg>
               <input type="search" id="instructor-notices-search" class="form-input filter-search-input"
-                placeholder="Ders kodu, adı veya duyuru metni ara..." aria-label="Gönderilen duyurularda ara">
+                placeholder="Ders adı veya duyuru metni ara..." aria-label="Gönderilen duyurularda ara">
             </div>
             <select id="instructor-notices-sort" class="form-input custom-select filter-select"
               aria-label="Duyuruları sırala">
               <option value="newest">En Yeni</option>
               <option value="oldest">En Eski</option>
-              <option value="code-asc">Ders Kodu (A-Z)</option>
               <option value="name-asc">Ders Adı (A-Z)</option>
             </select>
           </div>
@@ -414,80 +388,56 @@
       </div>
     </header>
 
-    <!-- Öğrenci Ana Alan -->
-    <main class="main-content container" style="max-width:960px; padding-top:24px; padding-bottom:48px;">
+    <!-- Öğrenci Paneli Sekme Çubuğu -->
+    <div class="panel-tabs-wrap container">
+      <div class="panel-tabs-bar" role="tablist" aria-label="Öğrenci Paneli Görünümleri">
+        <button type="button" class="panel-tab-btn student-tab active" data-panel="student" data-tab="feed">🔔 Canlı Bildirimler</button>
+        <button type="button" class="panel-tab-btn student-tab" data-panel="student" data-tab="courses">📅 Dersleri Listele</button>
+      </div>
+    </div>
 
-      <!-- 1. DERS PROGRAMI PDF'İ YÜKLEME KARTI -->
-      <section class="card" style="margin-bottom:24px;">
+    <!-- Öğrenci Ana Alan -->
+    <main class="main-content container panel-single-main" style="padding-top:12px;">
+
+      <!-- 1. DERS PROGRAMI KARTI -->
+      <section id="student-courses-section" class="card panel-card hidden">
         <div class="card-header"
-          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
+          style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
           <div class="card-title-group">
             <span style="font-size:1.5rem;">📅</span>
             <div>
-              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">Ders Programınızı Yükleyin
+              <h2 style="font-size:1.15rem; font-weight:800; color:var(--color-text-main);">Haftalık Ders Programınız
               </h2>
-              <p style="font-size:0.85rem; color:var(--color-text-muted);">Kendi ders programınızı yükleyin; sistem
-                aldığınız dersleri eşleştirsin ve sadece bu derslerin bildirimleri gelsin.</p>
+              <p style="font-size:0.85rem; color:var(--color-text-muted);">Aldığınız dersleri haftalık programınıza
+                ekleyin; sadece bu derslerin bildirimleri ekranınıza gelsin.</p>
             </div>
           </div>
+          <button type="button" id="student-toggle-add-btn" class="btn btn-student btn-sm-add">+ Ekle</button>
         </div>
 
-        <input type="file" id="student-pdf-input" accept=".pdf,.txt,.text,.xlsx,.xls,.csv" style="display:none;">
-        <div class="pdf-dropzone student-dropzone" id="student-pdf-dropzone"
-          style="background:#f0fdfa; border-color:var(--color-student);">
-          <div class="dropzone-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-              stroke-linecap="round" stroke-linejoin="round" class="svg-doc-icon student-doc-icon"
-              style="color:var(--color-student);">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
+        <!-- Manuel Öğrenci Ders Programı Oluşturma Formu -->
+        <form id="student-manual-course-form" class="manual-course-form student-manual-form hidden" style="margin-top:0; margin-bottom:16px;">
+          <div class="manual-form-title">✏️ Kendi Haftalık Programınıza Ders Ekleyin</div>
+          <div class="manual-existing-wrap">
+            <select id="student-manual-existing" class="form-input custom-select" aria-label="Sistemdeki derslerden seç">
+              <option value="">Hocaların eklediği derslerden hızlı seç (isteğe bağlı)...</option>
+            </select>
           </div>
-          <h3 style="font-size:1.05rem; font-weight:800; margin-bottom:4px; color:var(--color-text-main);">
-            Öğrenci Ders Programı (PDF) Yükleyin
-          </h3>
-          <p style="font-size:0.8125rem; color:var(--color-text-muted); margin-bottom:14px;">
-            Kendi ders programı belgenizi yükleyerek aldığınız dersleri doğrudan sisteme aktarabilirsiniz.
-          </p>
-          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-student" id="student-btn-browse-pdf">
-              📁 PDF Dosyası Seç
-            </button>
-            <button type="button" class="btn btn-outline" id="student-btn-sample-pdf">
-              ⚡ Örnek Programı Yükle
-            </button>
+          <div class="manual-form-grid">
+            <input type="text" id="student-manual-name" class="form-input" placeholder="Ders Adı (Örn: Veri Yapıları)" required>
+            <select id="student-manual-day" class="form-input custom-select" required>
+              <option value="Pazartesi">Pazartesi</option>
+              <option value="Salı">Salı</option>
+              <option value="Çarşamba">Çarşamba</option>
+              <option value="Perşembe">Perşembe</option>
+              <option value="Cuma">Cuma</option>
+              <option value="Cumartesi">Cumartesi</option>
+              <option value="Pazar">Pazar</option>
+            </select>
+            <input type="text" id="student-manual-time" class="form-input" placeholder="Saat (Örn: 09:00 - 11:50)" required>
+            <button type="submit" class="btn btn-student manual-add-btn">➕ Dersimi Ekle</button>
           </div>
-        </div>
-
-        <!-- Tarama İlerlemesi -->
-        <div id="student-ai-progress" class="ai-scan-card hidden" style="margin-top:14px;">
-          <div class="ai-scan-inner">
-            <div class="doc-scan-spinner student-spinner" style="color:var(--color-student);">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                class="spinner-svg">
-                <circle cx="12" cy="12" r="9" stroke-opacity="0.2" />
-                <path d="M12 3a9 9 0 0 1 9 9" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div class="ai-scan-details">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong id="student-scan-status-text" style="font-size:0.875rem;">Ders programı taranıyor ve dersleriniz
-                  eşleştiriliyor...</strong>
-                <span id="student-scan-percent"
-                  style="font-size:0.8125rem; font-weight:800; color:var(--color-student);">0%</span>
-              </div>
-              <div class="progress-track"
-                style="margin-top:6px; background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden;">
-                <div id="student-progress-bar"
-                  style="width:0%; height:100%; background:linear-gradient(90deg, #10b981, #06b6d4); transition:width 0.2s ease;">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        </form>
 
         <!-- Aldığım Dersler -->
         <div style="margin-top:20px;">
@@ -505,7 +455,7 @@
                 <path d="m21 21-4.3-4.3" />
               </svg>
               <input type="search" id="student-courses-search" class="form-input filter-search-input"
-                placeholder="Ders kodu, adı veya derslik ara..." aria-label="Öğrenci derslerinde ara">
+                placeholder="Ders adı, gün veya öğretim elemanı ara..." aria-label="Öğrenci derslerinde ara">
             </div>
             <select id="student-courses-day-filter" class="form-input custom-select filter-select"
               aria-label="Güne göre filtrele">
@@ -521,7 +471,6 @@
             <select id="student-courses-sort" class="form-input custom-select filter-select"
               aria-label="Dersleri sırala">
               <option value="default">Varsayılan Sıra</option>
-              <option value="code-asc">Ders Kodu (A-Z)</option>
               <option value="name-asc">Ders Adı (A-Z)</option>
               <option value="name-desc">Ders Adı (Z-A)</option>
             </select>
@@ -533,7 +482,7 @@
       </section>
 
       <!-- 2. GELEN DERS BİLDİRİMLERİ (CANLI AKIŞ) -->
-      <section class="card">
+      <section id="student-feed-section" class="card panel-card">
         <div class="card-header"
           style="border-bottom:1px solid var(--color-border); padding-bottom:14px; margin-bottom:16px;">
           <div class="card-title-group">
@@ -556,13 +505,12 @@
                 <path d="m21 21-4.3-4.3" />
               </svg>
               <input type="search" id="student-notices-search" class="form-input filter-search-input"
-                placeholder="Ders kodu, adı veya bildirim metni ara..." aria-label="Canlı bildirimlerde ara">
+                placeholder="Ders adı veya bildirim metni ara..." aria-label="Canlı bildirimlerde ara">
             </div>
             <select id="student-notices-sort" class="form-input custom-select filter-select"
               aria-label="Bildirimleri sırala">
               <option value="newest">En Yeni</option>
               <option value="oldest">En Eski</option>
-              <option value="code-asc">Ders Kodu (A-Z)</option>
               <option value="name-asc">Ders Adı (A-Z)</option>
             </select>
           </div>
@@ -589,7 +537,187 @@
   </div>
 
   <!-- ==========================================================================
-       4. DUYURU DETAY MODAL PENCERESİ
+       4. YÖNETİM PANELİ (ADMIN PANEL - CRUD)
+       ========================================================================== -->
+  <div id="screen-admin" class="screen-view hidden">
+    <div class="admin-layout">
+      <!-- Sol Dikey Navigasyon Menüsü -->
+      <aside class="admin-sidebar" aria-label="Yönetim Paneli Menüsü">
+        <div class="admin-sidebar-brand">
+          <span class="admin-brand-icon">🛡️</span>
+          <div>
+            <h2>Kampüs<span>Acil</span></h2>
+            <small>Yönetim Paneli</small>
+          </div>
+        </div>
+
+        <nav class="admin-nav">
+          <button type="button" class="admin-nav-btn active" data-admin-view="dashboard">
+            <span>📊</span>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="admin-nav-btn" data-admin-view="records">
+            <span>📋</span>
+            <span>Kayıt Listesi</span>
+          </button>
+          <button type="button" class="admin-nav-btn" data-admin-view="form">
+            <span>➕</span>
+            <span>Yeni Kayıt Ekle</span>
+          </button>
+        </nav>
+
+        <div class="admin-sidebar-footer">
+          <button type="button" id="admin-theme-toggle-btn" class="btn-theme-toggle admin-footer-btn" title="Tema Değiştir" aria-label="Tema Değiştir">
+            <span class="theme-toggle-icon">🌙</span>
+            <span class="theme-toggle-label">Koyu Mod</span>
+          </button>
+          <button type="button" id="admin-back-home-btn" class="btn-admin-home">
+            <span>← Ana Siteye Dön</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Sağ Ana İçerik -->
+      <main class="admin-main">
+        <!-- 1. DASHBOARD BÖLÜMÜ -->
+        <section id="admin-section-dashboard" class="admin-section">
+          <div class="admin-page-header">
+            <div>
+              <h1>Yönetim Paneli (Dashboard)</h1>
+              <p>Sistemdeki kayıt istatistiklerini ve son eklenen içerikleri buradan takip edebilirsiniz.</p>
+            </div>
+            <button type="button" id="admin-quick-add-btn" class="btn btn-primary">➕ Yeni Kayıt Ekle</button>
+          </div>
+
+          <div class="admin-stats-grid">
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Toplam Kayıt</span>
+              <strong id="admin-stat-total-records" class="admin-stat-value">0</strong>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Toplam Duyuru</span>
+              <strong id="admin-stat-total-notices" class="admin-stat-value">0</strong>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Takip Edilen Ders</span>
+              <strong id="admin-stat-enrolled" class="admin-stat-value">0</strong>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Toplam Okunma</span>
+              <strong id="admin-stat-acks" class="admin-stat-value">0</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="border-bottom:1px solid var(--color-border); padding-bottom:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+              <h2 style="font-size:1.05rem; font-weight:800;">🕒 Son Eklenen Kayıtlar</h2>
+              <button type="button" id="admin-view-all-records-btn" class="ticker-link">Tümünü Gör →</button>
+            </div>
+            <div id="admin-recent-list" class="admin-recent-list">
+              <!-- JS ile doldurulur -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VERİ LİSTELEME (READ) TABLOSU -->
+        <section id="admin-section-records" class="admin-section hidden">
+          <div class="admin-page-header">
+            <div>
+              <h1>Kayıt Listesi <span id="admin-table-count" class="admin-count-badge">0</span></h1>
+              <p>Tüm kayıtları arayabilir, düzenleyebilir veya silebilirsiniz.</p>
+            </div>
+            <button type="button" id="admin-table-add-btn" class="btn btn-primary">➕ Yeni Kayıt Ekle</button>
+          </div>
+
+          <div class="card">
+            <div class="filter-toolbar" style="margin-bottom:16px;">
+              <div class="filter-search-wrap">
+                <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="search" id="admin-table-search" class="form-input filter-search-input" placeholder="ID, ders adı, öğretim elemanı, gün veya bölüm ara..." aria-label="Yönetim tablosunda ara">
+              </div>
+            </div>
+
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Ders Adı</th>
+                    <th>Öğretim Elemanı</th>
+                    <th>Gün</th>
+                    <th>Saat</th>
+                    <th>Bölüm / Açıklama</th>
+                    <th>İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-records-tbody">
+                  <!-- JS ile doldurulur -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. VERİ EKLEME & GÜNCELLEME (CREATE / UPDATE) FORMU -->
+        <section id="admin-section-form" class="admin-section hidden">
+          <div class="admin-page-header">
+            <div>
+              <h1 id="admin-form-title">Yeni Kayıt Ekle</h1>
+              <p>Tüm zorunlu alanları doldurarak sisteme yeni bir kayıt ekleyebilir veya mevcut kaydı güncelleyebilirsiniz.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <form id="admin-record-form" novalidate>
+              <div class="admin-form-grid">
+                <div class="form-group">
+                  <label for="admin-field-name" class="form-label">Ders Adı <span class="required-star">*</span></label>
+                  <input type="text" id="admin-field-name" class="form-input" placeholder="Örn: Veri Yapıları ve Algoritmalar" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="admin-field-instructor" class="form-label">Öğretim Elemanı <span class="required-star">*</span></label>
+                  <input type="text" id="admin-field-instructor" class="form-input" placeholder="Örn: Dr. Ahmet Yılmaz" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="admin-field-day" class="form-label">Gün <span class="required-star">*</span></label>
+                  <select id="admin-field-day" class="form-input custom-select" required>
+                    <option value="">Gün seçiniz...</option>
+                    <option value="Pazartesi">Pazartesi</option>
+                    <option value="Salı">Salı</option>
+                    <option value="Çarşamba">Çarşamba</option>
+                    <option value="Perşembe">Perşembe</option>
+                    <option value="Cuma">Cuma</option>
+                    <option value="Cumartesi">Cumartesi</option>
+                    <option value="Pazar">Pazar</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="admin-field-time" class="form-label">Saat <span class="required-star">*</span></label>
+                  <input type="text" id="admin-field-time" class="form-input" placeholder="Örn: 09:00 - 11:50" required>
+                </div>
+
+                <div class="form-group admin-form-full">
+                  <label for="admin-field-department" class="form-label">Bölüm / Açıklama <span class="required-star">*</span></label>
+                  <input type="text" id="admin-field-department" class="form-input" placeholder="Örn: Bilgisayar Mühendisliği - 2. Sınıf" required>
+                </div>
+              </div>
+
+              <div class="admin-form-actions">
+                <button type="button" id="admin-form-cancel-btn" class="btn btn-outline hidden">İptal</button>
+                <button type="submit" id="admin-form-submit-btn" class="btn btn-primary">💾 Kaydı Ekle</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       5. DUYURU DETAY MODAL PENCERESİ
        ========================================================================== -->
   <div id="notice-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true"
     aria-labelledby="notice-modal-title">

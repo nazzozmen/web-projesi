@@ -32,6 +32,9 @@
     // Arayüzde: Öğrenci ekranındaki "Aldığınız Dersler (Takip Edilen)" bölümünde listelenir.
     studentEnrollments: [],
 
+    // Öğrencinin manuel olarak oluşturduğu kendi haftalık ders programı [{ id, code, name, day, time }]
+    studentSchedule: [],
+
     // Sistemdeki tüm duyurular [{ id, type, courseCode, courseName, message, timestamp, acknowledgedCount }]
     // Arayüzde: Öğretmenin gönderilen duyurularında ve öğrencinin canlı bildirim akışında gösterilir.
     notices: [],
@@ -43,6 +46,11 @@
     // Aktif tema ('light' veya 'dark') ve açık detay modalındaki duyuru ID'si
     theme: 'light',
     activeModalNoticeId: null,
+
+    // Yönetim Paneli (Admin Panel) durumları
+    adminView: 'dashboard',
+    adminEditingId: null,
+    adminSearchQuery: '',
 
     // Arama, filtreleme ve sıralama durumları
     filters: {
@@ -121,6 +129,7 @@
     CLASSES_KEY: 'kampus_acil_clean_classes',
     NOTICES_KEY: 'kampus_acil_clean_notices',
     ENROLLMENTS_KEY: 'kampus_acil_clean_enrollments',
+    STUDENT_SCHEDULE_KEY: 'kampus_acil_clean_student_schedule',
     ACKS_KEY: 'kampus_acil_clean_acks',
     FAVS_KEY: 'kampus_acil_clean_favorites',
     THEME_KEY: 'kampus_acil_clean_theme',
@@ -145,6 +154,12 @@
         State.studentEnrollments = [];
       }
 
+      try {
+        State.studentSchedule = JSON.parse(localStorage.getItem(this.STUDENT_SCHEDULE_KEY) || '[]');
+      } catch {
+        State.studentSchedule = [];
+      }
+
       const savedTheme = localStorage.getItem(this.THEME_KEY);
       State.theme = savedTheme === 'dark' ? 'dark' : 'light';
     },
@@ -165,6 +180,12 @@
     saveEnrollments(enrollments) {
       State.studentEnrollments = enrollments;
       localStorage.setItem(this.ENROLLMENTS_KEY, JSON.stringify(enrollments));
+    },
+
+    // Öğrencinin manuel oluşturduğu haftalık ders programını kaydeder
+    saveStudentSchedule(schedule) {
+      State.studentSchedule = schedule;
+      localStorage.setItem(this.STUDENT_SCHEDULE_KEY, JSON.stringify(schedule));
     },
 
     // Öğrencinin "Okudum" dediği duyuru ID'lerini getirir
@@ -262,12 +283,13 @@
 
         // Eğer öğrenci bu duyurunun ait olduğu dersi alıyorsa ikaz ver
         if (State.activeRole === 'student') {
-          const isMyClass = State.studentEnrollments.some((code) =>
-            code.toUpperCase() === msg.payload.courseCode.toUpperCase()
+          const targetName = (msg.payload.courseName || '').trim().toLocaleLowerCase('tr');
+          const isMyClass = State.studentSchedule.some(
+            (s) => (s.name || '').trim().toLocaleLowerCase('tr') === targetName
           );
           if (isMyClass) {
             SoundEngine.playChime();
-            Toast.show('Yeni Ders Duyurusu!', `${msg.payload.courseCode}: ${msg.payload.message}`, 'danger');
+            Toast.show('Yeni Ders Duyurusu!', `${msg.payload.courseName}: ${msg.payload.message}`, 'danger');
           }
         }
       } else if (
@@ -717,11 +739,12 @@
       this.bindRoles();
       this.bindThemeToggles();
       this.bindNoticeModal();
-      this.bindInstructorPDF();
-      this.bindStudentPDF();
       this.bindNoticeForm();
       this.bindClearButtons();
       this.bindFilters();
+      this.bindPanelTabs();
+      this.bindManualSchedules();
+      this.bindAdminPanel();
       this.handleHashRouting();
       this.renderAll();
     },
@@ -745,7 +768,8 @@
       const toggleIds = [
         'role-theme-toggle-btn',
         'instructor-theme-toggle-btn',
-        'student-theme-toggle-btn'
+        'student-theme-toggle-btn',
+        'admin-theme-toggle-btn'
       ];
 
       toggleIds.forEach((id) => {
@@ -841,7 +865,6 @@
       if (badgesEl) {
         badgesEl.innerHTML = `
           <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
-          <span class="course-code-badge">${escapeHTML(notice.courseCode)}</span>
         `;
       }
       if (titleEl) titleEl.textContent = notice.courseName || notice.courseCode;
@@ -867,8 +890,10 @@
     bindRoles() {
       const instCard = document.getElementById('select-role-instructor');
       const studCard = document.getElementById('select-role-student');
+      const adminBtn = document.getElementById('select-role-admin');
       const instLogout = document.getElementById('instructor-logout-btn');
       const studLogout = document.getElementById('student-logout-btn');
+      const adminBackBtn = document.getElementById('admin-back-home-btn');
 
       if (instCard) {
         instCard.addEventListener('click', () => this.switchRole('instructor'));
@@ -876,30 +901,40 @@
       if (studCard) {
         studCard.addEventListener('click', () => this.switchRole('student'));
       }
+      if (adminBtn) {
+        adminBtn.addEventListener('click', () => this.switchRole('admin'));
+      }
       if (instLogout) {
         instLogout.addEventListener('click', () => this.switchRole(null));
       }
       if (studLogout) {
         studLogout.addEventListener('click', () => this.switchRole(null));
       }
+      if (adminBackBtn) {
+        adminBackBtn.addEventListener('click', () => this.switchRole(null));
+      }
     },
 
-    // Arayüzde: Ekranlar arasında geçiş yapar (Öğretmen, Öğrenci veya Giriş Ekranı)
+    // Arayüzde: Ekranlar arasında geçiş yapar (Öğretmen, Öğrenci, Yönetim Paneli veya Giriş Ekranı)
     switchRole(role) {
       State.activeRole = role;
 
       const screenSelect = document.getElementById('screen-role-select');
       const screenInst = document.getElementById('screen-instructor');
       const screenStud = document.getElementById('screen-student');
+      const screenAdmin = document.getElementById('screen-admin');
 
       if (screenSelect) screenSelect.classList.toggle('hidden', role !== null);
       if (screenInst) screenInst.classList.toggle('hidden', role !== 'instructor');
       if (screenStud) screenStud.classList.toggle('hidden', role !== 'student');
+      if (screenAdmin) screenAdmin.classList.toggle('hidden', role !== 'admin');
 
       if (role === 'instructor') {
         window.location.hash = '#ogretmen';
       } else if (role === 'student') {
         window.location.hash = '#ogrenci';
+      } else if (role === 'admin') {
+        window.location.hash = '#admin';
       } else {
         window.location.hash = '';
       }
@@ -907,121 +942,17 @@
       this.renderAll();
     },
 
-    // Tarayıcının URL hash adresini (#ogretmen veya #ogrenci) kontrol ederek doğru ekranı açar
+    // Tarayıcının URL hash adresini (#ogretmen, #ogrenci veya #admin) kontrol ederek doğru ekranı açar
     handleHashRouting() {
       const hash = window.location.hash;
       if (hash === '#ogretmen') {
         this.switchRole('instructor');
       } else if (hash === '#ogrenci') {
         this.switchRole('student');
+      } else if (hash === '#admin') {
+        this.switchRole('admin');
       } else {
         this.switchRole(null);
-      }
-    },
-
-    // Arayüzde: Öğretmen panelindeki PDF sürükle-bırak ve "PDF Dosyası Seç" butonunu yönetir
-    bindInstructorPDF() {
-      const fileInput = document.getElementById('instructor-pdf-input');
-      const browseBtn = document.getElementById('instructor-btn-browse-pdf');
-      const sampleBtn = document.getElementById('instructor-btn-sample-pdf');
-      const dropzone = document.getElementById('instructor-pdf-dropzone');
-
-      if (browseBtn && fileInput) {
-        browseBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          fileInput.click();
-        });
-      }
-
-      if (sampleBtn) {
-        sampleBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          AIPdfExtractor.simulate('instructor');
-        });
-      }
-
-      if (dropzone && fileInput) {
-        dropzone.addEventListener('click', (e) => {
-          if (e.target.closest('#instructor-btn-sample-pdf')) return;
-          fileInput.click();
-        });
-
-        dropzone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          dropzone.classList.add('dragover');
-        });
-
-        dropzone.addEventListener('dragleave', () => {
-          dropzone.classList.remove('dragover');
-        });
-
-        dropzone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          dropzone.classList.remove('dragover');
-          const file = e.dataTransfer && e.dataTransfer.files[0];
-          if (file) AIPdfExtractor.process(file, 'instructor');
-        });
-
-        fileInput.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (file) {
-            AIPdfExtractor.process(file, 'instructor');
-            fileInput.value = '';
-          }
-        });
-      }
-    },
-
-    // Arayüzde: Öğrenci panelindeki PDF sürükle-bırak ve "PDF Dosyası Seç" butonunu yönetir
-    bindStudentPDF() {
-      const fileInput = document.getElementById('student-pdf-input');
-      const browseBtn = document.getElementById('student-btn-browse-pdf');
-      const sampleBtn = document.getElementById('student-btn-sample-pdf');
-      const dropzone = document.getElementById('student-pdf-dropzone');
-
-      if (browseBtn && fileInput) {
-        browseBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          fileInput.click();
-        });
-      }
-
-      if (sampleBtn) {
-        sampleBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          AIPdfExtractor.simulate('student');
-        });
-      }
-
-      if (dropzone && fileInput) {
-        dropzone.addEventListener('click', (e) => {
-          if (e.target.closest('#student-btn-sample-pdf')) return;
-          fileInput.click();
-        });
-
-        dropzone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          dropzone.classList.add('dragover');
-        });
-
-        dropzone.addEventListener('dragleave', () => {
-          dropzone.classList.remove('dragover');
-        });
-
-        dropzone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          dropzone.classList.remove('dragover');
-          const file = e.dataTransfer && e.dataTransfer.files[0];
-          if (file) AIPdfExtractor.process(file, 'student');
-        });
-
-        fileInput.addEventListener('change', (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (file) {
-            AIPdfExtractor.process(file, 'student');
-            fileInput.value = '';
-          }
-        });
       }
     },
 
@@ -1075,16 +1006,16 @@
             return;
           }
 
-          const selectedCourseCode = courseSelect.value.toUpperCase();
-          const targetCourse = State.classes.find((c) => c.code.toUpperCase() === selectedCourseCode) || {
-            code: selectedCourseCode,
-            name: selectedCourseCode + ' Dersi'
+          const selectedCourseId = courseSelect.value;
+          const targetCourse = State.classes.find((c) => c.id === selectedCourseId || c.name === selectedCourseId) || {
+            id: selectedCourseId,
+            name: selectedCourseId
           };
 
           const newNotice = {
             id: 'notice_' + Date.now(),
             type: State.selectedNoticeType || 'cancel',
-            courseCode: targetCourse.code,
+            courseId: targetCourse.id,
             courseName: targetCourse.name,
             message: message,
             timestamp: Date.now(),
@@ -1103,7 +1034,7 @@
           }
 
           this.renderAll();
-          Toast.show('Duyuru İletildi! 🚀', `${targetCourse.code} dersini alan öğrencilerin ekranına anında gönderildi.`, 'success');
+          Toast.show('Duyuru İletildi! 🚀', `"${targetCourse.name}" dersini alan öğrencilerin ekranına anında gönderildi.`, 'success');
         });
       }
     },
@@ -1127,6 +1058,7 @@
         clearEnrollBtn.addEventListener('click', () => {
           if (confirm('Aldığınız ders listesini temizlemek istediğinize emin misiniz?')) {
             Storage.saveEnrollments([]);
+            Storage.saveStudentSchedule([]);
             this.renderAll();
             Toast.show('Dersleriniz Sıfırlandı', 'Aldığınız ders kayıtları temizlendi.', 'info');
           }
@@ -1211,9 +1143,441 @@
       this.renderInstructorCourses();
       this.renderInstructorNoticeDropdown();
       this.renderInstructorSentFeed();
+      this.renderStudentExistingDropdown();
       this.renderStudentCourses();
       this.renderStudentFeed();
+      this.renderAdminPanel();
       this.refreshModalContent();
+    },
+
+    // Öğretmen ve Öğrenci panellerinde "Duyurular / Bildirimler" ve "Dersleri Listele" sekmelerini yönetir
+    bindPanelTabs() {
+      const tabBtns = document.querySelectorAll('.panel-tab-btn');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const panel = btn.getAttribute('data-panel');
+          const tab = btn.getAttribute('data-tab');
+
+          document.querySelectorAll(`.panel-tab-btn[data-panel="${panel}"]`).forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+
+          if (panel === 'instructor') {
+            const coursesSec = document.getElementById('instructor-courses-section');
+            const sendSec = document.getElementById('instructor-send-section');
+            const historySec = document.getElementById('instructor-history-section');
+            const showCourses = tab === 'courses';
+            if (coursesSec) coursesSec.classList.toggle('hidden', !showCourses);
+            if (sendSec) sendSec.classList.toggle('hidden', showCourses);
+            if (historySec) historySec.classList.toggle('hidden', showCourses);
+          } else if (panel === 'student') {
+            const coursesSec = document.getElementById('student-courses-section');
+            const feedSec = document.getElementById('student-feed-section');
+            const showCourses = tab === 'courses';
+            if (coursesSec) coursesSec.classList.toggle('hidden', !showCourses);
+            if (feedSec) feedSec.classList.toggle('hidden', showCourses);
+          }
+        });
+      });
+    },
+
+    // Öğretmen ve Öğrencinin kendi haftalık ders programını tek seferde manuel oluşturmasını sağlar
+    bindManualSchedules() {
+      const bindToggle = (btnId, formId, focusId) => {
+        const btn = document.getElementById(btnId);
+        const form = document.getElementById(formId);
+        if (!btn || !form) return;
+        btn.addEventListener('click', () => {
+          const isHidden = form.classList.toggle('hidden');
+          btn.textContent = isHidden ? '+ Ekle' : '✕ Kapat';
+          if (!isHidden) {
+            const focusEl = document.getElementById(focusId);
+            if (focusEl) focusEl.focus();
+          }
+        });
+      };
+
+      bindToggle('instructor-toggle-add-btn', 'instructor-manual-course-form', 'instructor-manual-name');
+      bindToggle('student-toggle-add-btn', 'student-manual-course-form', 'student-manual-name');
+
+      const instForm = document.getElementById('instructor-manual-course-form');
+      if (instForm) {
+        instForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('instructor-manual-name');
+          const dayEl = document.getElementById('instructor-manual-day');
+          const timeEl = document.getElementById('instructor-manual-time');
+
+          const name = nameEl ? nameEl.value.trim() : '';
+          const day = dayEl ? dayEl.value : 'Pazartesi';
+          const time = timeEl ? timeEl.value.trim() : '';
+
+          if (!name || !time) {
+            Toast.show('Eksik Bilgi', 'Lütfen ders adı ve saat bilgisini giriniz.', 'warning');
+            return;
+          }
+
+          const newCourse = {
+            id: 'course_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            day,
+            time
+          };
+
+          const updated = [...State.classes, newCourse];
+          Storage.saveClasses(updated);
+          RealtimeSync.broadcast('CLASSES_UPDATED', updated);
+
+          if (nameEl) nameEl.value = '';
+          if (timeEl) timeEl.value = '';
+          instForm.classList.add('hidden');
+          const instToggleBtn = document.getElementById('instructor-toggle-add-btn');
+          if (instToggleBtn) instToggleBtn.textContent = '+ Ekle';
+          this.renderAll();
+          Toast.show('Ders Eklendi', `"${name}" haftalık programınıza eklendi.`, 'success');
+        });
+      }
+
+      const existingSelect = document.getElementById('student-manual-existing');
+      if (existingSelect) {
+        existingSelect.addEventListener('change', (e) => {
+          const selected = State.classes.find((c) => c.id === e.target.value);
+          if (!selected) return;
+          const nameEl = document.getElementById('student-manual-name');
+          const dayEl = document.getElementById('student-manual-day');
+          const timeEl = document.getElementById('student-manual-time');
+          if (nameEl) nameEl.value = selected.name || '';
+          if (dayEl && selected.day) dayEl.value = selected.day;
+          if (timeEl) timeEl.value = selected.time || '';
+        });
+      }
+
+      const studForm = document.getElementById('student-manual-course-form');
+      if (studForm) {
+        studForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('student-manual-name');
+          const dayEl = document.getElementById('student-manual-day');
+          const timeEl = document.getElementById('student-manual-time');
+
+          const name = nameEl ? nameEl.value.trim() : '';
+          const day = dayEl ? dayEl.value : 'Pazartesi';
+          const time = timeEl ? timeEl.value.trim() : '';
+
+          if (!name || !time) {
+            Toast.show('Eksik Bilgi', 'Lütfen ders adı ve saat bilgisini giriniz.', 'warning');
+            return;
+          }
+
+          const entry = {
+            id: 'stud_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            day,
+            time
+          };
+
+          const updatedSchedule = [...State.studentSchedule, entry];
+          Storage.saveStudentSchedule(updatedSchedule);
+
+          const updatedEnrollments = Array.from(new Set([...State.studentEnrollments, name.toLocaleLowerCase('tr')]));
+          Storage.saveEnrollments(updatedEnrollments);
+
+          if (nameEl) nameEl.value = '';
+          if (timeEl) timeEl.value = '';
+          if (existingSelect) existingSelect.value = '';
+          studForm.classList.add('hidden');
+          const studToggleBtn = document.getElementById('student-toggle-add-btn');
+          if (studToggleBtn) studToggleBtn.textContent = '+ Ekle';
+          this.renderAll();
+          Toast.show('Ders Eklendi', `"${name}" öğrenci programınıza eklendi.`, 'success');
+        });
+      }
+    },
+
+    renderStudentExistingDropdown() {
+      const select = document.getElementById('student-manual-existing');
+      if (!select) return;
+
+      if (State.classes.length === 0) {
+        select.innerHTML = '<option value="">Hocaların eklediği derslerden hızlı seç (isteğe bağlı)...</option>';
+        return;
+      }
+
+      select.innerHTML = '<option value="">Hocaların eklediği derslerden hızlı seç (isteğe bağlı)...</option>' +
+        State.classes.map((c) => `
+          <option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (${escapeHTML(c.day || '')} ${escapeHTML(c.time || '')})</option>
+        `).join('');
+    },
+
+    // Yönetim Paneli olaylarını (menü geçişi, arama, form ekleme/güncelleme) bağlar
+    bindAdminPanel() {
+      const navBtns = document.querySelectorAll('.admin-nav-btn');
+      navBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const view = btn.getAttribute('data-admin-view') || 'dashboard';
+          if (view === 'form' && State.adminEditingId === null) {
+            this.resetAdminForm();
+          }
+          this.switchAdminView(view);
+        });
+      });
+
+      const quickAddBtn = document.getElementById('admin-quick-add-btn');
+      const tableAddBtn = document.getElementById('admin-table-add-btn');
+      const viewAllBtn = document.getElementById('admin-view-all-records-btn');
+      const searchInput = document.getElementById('admin-table-search');
+      const cancelBtn = document.getElementById('admin-form-cancel-btn');
+      const form = document.getElementById('admin-record-form');
+
+      if (quickAddBtn) {
+        quickAddBtn.addEventListener('click', () => {
+          this.resetAdminForm();
+          this.switchAdminView('form');
+        });
+      }
+      if (tableAddBtn) {
+        tableAddBtn.addEventListener('click', () => {
+          this.resetAdminForm();
+          this.switchAdminView('form');
+        });
+      }
+      if (viewAllBtn) {
+        viewAllBtn.addEventListener('click', () => this.switchAdminView('records'));
+      }
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          State.adminSearchQuery = e.target.value;
+          this.renderAdminTable();
+        });
+      }
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => {
+          this.resetAdminForm();
+          this.switchAdminView('records');
+        });
+      }
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.handleAdminFormSubmit();
+        });
+      }
+    },
+
+    switchAdminView(view) {
+      State.adminView = view;
+      const sections = {
+        dashboard: document.getElementById('admin-section-dashboard'),
+        records: document.getElementById('admin-section-records'),
+        form: document.getElementById('admin-section-form')
+      };
+
+      Object.keys(sections).forEach((key) => {
+        if (sections[key]) {
+          sections[key].classList.toggle('hidden', key !== view);
+        }
+      });
+
+      document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-admin-view') === view);
+      });
+    },
+
+    resetAdminForm() {
+      State.adminEditingId = null;
+      const form = document.getElementById('admin-record-form');
+      if (form) form.reset();
+
+      const titleEl = document.getElementById('admin-form-title');
+      const submitBtn = document.getElementById('admin-form-submit-btn');
+      const cancelBtn = document.getElementById('admin-form-cancel-btn');
+
+      if (titleEl) titleEl.textContent = 'Yeni Kayıt Ekle';
+      if (submitBtn) submitBtn.textContent = '💾 Kaydı Ekle';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+    },
+
+    handleAdminFormSubmit() {
+      const nameInput = document.getElementById('admin-field-name');
+      const instructorInput = document.getElementById('admin-field-instructor');
+      const daySelect = document.getElementById('admin-field-day');
+      const timeInput = document.getElementById('admin-field-time');
+      const deptInput = document.getElementById('admin-field-department');
+
+      const name = nameInput ? nameInput.value.trim() : '';
+      const instructor = instructorInput ? instructorInput.value.trim() : '';
+      const day = daySelect ? daySelect.value.trim() : '';
+      const time = timeInput ? timeInput.value.trim() : '';
+      const department = deptInput ? deptInput.value.trim() : '';
+
+      const requiredFields = [
+        { val: name, el: nameInput, label: 'Ders Adı' },
+        { val: instructor, el: instructorInput, label: 'Öğretim Elemanı' },
+        { val: day, el: daySelect, label: 'Gün' },
+        { val: time, el: timeInput, label: 'Saat' },
+        { val: department, el: deptInput, label: 'Bölüm / Açıklama' }
+      ];
+
+      const missing = requiredFields.find((f) => !f.val);
+      if (missing) {
+        Toast.show('Zorunlu Alan Eksik', `Lütfen "${missing.label}" alanını doldurunuz.`, 'warning');
+        if (missing.el) missing.el.focus();
+        return;
+      }
+
+      if (State.adminEditingId) {
+        const oldRecord = State.classes.find((item) => item.id === State.adminEditingId);
+        const oldNameLower = oldRecord && oldRecord.name ? oldRecord.name.trim().toLocaleLowerCase('tr') : '';
+
+        const updatedClasses = State.classes.map((item) => {
+          if (item.id === State.adminEditingId) {
+            return {
+              ...item,
+              name,
+              instructor,
+              day,
+              time,
+              department
+            };
+          }
+          return item;
+        });
+
+        // Öğrenci programı ve duyurulardaki eşleşen kayıtları da senkronize güncelle
+        const updatedSchedule = State.studentSchedule.map((s) => {
+          const sNameLower = (s.name || '').trim().toLocaleLowerCase('tr');
+          if (s.sourceId === State.adminEditingId || (oldNameLower && sNameLower === oldNameLower)) {
+            return { ...s, sourceId: State.adminEditingId, name, instructor, day, time, department };
+          }
+          return s;
+        });
+        Storage.saveStudentSchedule(updatedSchedule);
+
+        if (oldNameLower && oldNameLower !== name.toLocaleLowerCase('tr')) {
+          const updatedNotices = State.notices.map((n) => {
+            if (n.courseId === State.adminEditingId || (n.courseName || '').trim().toLocaleLowerCase('tr') === oldNameLower) {
+              return { ...n, courseName: name };
+            }
+            return n;
+          });
+          Storage.saveNotices(updatedNotices);
+        }
+
+        Storage.saveClasses(updatedClasses);
+        RealtimeSync.broadcast('CLASSES_UPDATED', updatedClasses);
+        this.resetAdminForm();
+        this.renderAll();
+        this.switchAdminView('records');
+        Toast.show('Kayıt Güncellendi', `"${name}" kaydı başarıyla güncellendi.`, 'success');
+      } else {
+        const newRecord = {
+          id: 'rec_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          instructor,
+          day,
+          time,
+          department,
+          createdAt: Date.now()
+        };
+
+        const updatedClasses = [newRecord, ...State.classes];
+        Storage.saveClasses(updatedClasses);
+        RealtimeSync.broadcast('CLASSES_UPDATED', updatedClasses);
+        this.resetAdminForm();
+        this.renderAll();
+        this.switchAdminView('records');
+        Toast.show('Kayıt Eklendi', `"${name}" sisteme başarıyla eklendi.`, 'success');
+      }
+    },
+
+    renderAdminPanel() {
+      this.renderAdminDashboard();
+      this.renderAdminTable();
+    },
+
+    renderAdminDashboard() {
+      const totalRecordsEl = document.getElementById('admin-stat-total-records');
+      const totalNoticesEl = document.getElementById('admin-stat-total-notices');
+      const enrolledEl = document.getElementById('admin-stat-enrolled');
+      const acksEl = document.getElementById('admin-stat-acks');
+      const recentListEl = document.getElementById('admin-recent-list');
+
+      if (totalRecordsEl) totalRecordsEl.textContent = String(State.classes.length);
+      if (totalNoticesEl) totalNoticesEl.textContent = String(State.notices.length);
+      if (enrolledEl) enrolledEl.textContent = String(State.studentEnrollments.length);
+      if (acksEl) {
+        const totalAcks = State.notices.reduce((sum, n) => sum + (n.acknowledgedCount || 0), 0);
+        acksEl.textContent = String(totalAcks);
+      }
+
+      if (!recentListEl) return;
+
+      if (State.classes.length === 0) {
+        recentListEl.innerHTML = `
+          <div class="empty-state-box">
+            <p>Henüz kayıt bulunmuyor</p>
+            <small>"Yeni Kayıt Ekle" butonunu kullanarak ilk kaydı oluşturabilirsiniz.</small>
+          </div>
+        `;
+        return;
+      }
+
+      const recentItems = State.classes.slice(0, 5);
+      recentListEl.innerHTML = recentItems.map((item) => `
+        <div class="admin-recent-item">
+          <div>
+            <strong>${escapeHTML(item.name)}</strong>
+            <div class="admin-recent-meta">
+              <span>👤 ${escapeHTML(item.instructor || 'Belirtilmedi')}</span>
+              <span>📅 ${escapeHTML(item.day || 'Haftalık')} • ⏰ ${escapeHTML(item.time || '-')}</span>
+              <span>🏷️ ${escapeHTML(item.department || 'Genel')}</span>
+            </div>
+          </div>
+          <code class="admin-id-pill">${escapeHTML(item.id)}</code>
+        </div>
+      `).join('');
+    },
+
+    renderAdminTable() {
+      const tbody = document.getElementById('admin-records-tbody');
+      const countBadge = document.getElementById('admin-table-count');
+      if (countBadge) countBadge.textContent = String(State.classes.length);
+      if (!tbody) return;
+
+      const query = (State.adminSearchQuery || '').trim().toLocaleLowerCase('tr');
+      const filtered = State.classes.filter((item) => {
+        if (!query) return true;
+        const haystack = `${item.id || ''} ${item.name || ''} ${item.instructor || ''} ${item.day || ''} ${item.time || ''} ${item.department || ''}`.toLocaleLowerCase('tr');
+        return haystack.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="admin-table-empty">
+              ${State.classes.length === 0 ? 'Henüz hiç kayıt eklenmemiş.' : 'Arama kriterine uygun kayıt bulunamadı.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => `
+        <tr>
+          <td><code class="admin-id-pill">${escapeHTML(item.id)}</code></td>
+          <td><strong>${escapeHTML(item.name)}</strong></td>
+          <td>${escapeHTML(item.instructor || '-')}</td>
+          <td>${escapeHTML(item.day || '-')}</td>
+          <td>${escapeHTML(item.time || '-')}</td>
+          <td>${escapeHTML(item.department || '-')}</td>
+          <td>
+            <div class="admin-row-actions">
+              <button type="button" class="btn-detail" onclick="window.kampusAcilAdminEdit('${escapeHTML(item.id)}')">✏️ Düzenle</button>
+              <button type="button" class="btn-delete-sched" onclick="window.kampusAcilAdminDelete('${escapeHTML(item.id)}')">🗑️ Sil</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
     },
 
     // Arayüzde: Öğretmenin PDF'ten çıkarılan derslerini kartlar halinde ekrana basar
@@ -1245,13 +1609,13 @@
       container.innerHTML = filteredCourses.map((c) => `
         <div class="course-card-mini">
           <div class="course-card-top">
-            <span class="course-card-code">${escapeHTML(c.code)}</span>
             <span class="course-card-day">${escapeHTML(c.day || 'Haftalık')}</span>
+            <button type="button" class="btn-remove-mini" title="Dersi Kaldır" onclick="window.kampusAcilRemoveInstructorCourse('${escapeHTML(c.id)}')">✕</button>
           </div>
           <div class="course-card-name">${escapeHTML(c.name)}</div>
           <div class="course-card-meta">
             <span>⏰ ${escapeHTML(c.time || '09:00 - 11:50')}</span>
-            <span>📍 ${escapeHTML(c.room || 'Derslik Tanımsız')}</span>
+            ${c.instructor ? `<span>👤 ${escapeHTML(c.instructor)}</span>` : ''}
           </div>
         </div>
       `).join('');
@@ -1271,7 +1635,7 @@
         select.disabled = false;
         if (sendBtn) sendBtn.disabled = false;
         select.innerHTML = State.classes.map((c) => `
-          <option value="${escapeHTML(c.code)}">${escapeHTML(c.code)} - ${escapeHTML(c.name)} (${escapeHTML(c.day || '')} ${escapeHTML(c.time || '')})</option>
+          <option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (${escapeHTML(c.day || '')} ${escapeHTML(c.time || '')})</option>
         `).join('');
       }
     },
@@ -1311,7 +1675,6 @@
           <div class="notice-card ${badgeInfo.cardClass} ${isFav ? 'is-favorite' : ''}" style="margin-bottom:12px;">
             <div class="notice-card-top">
               <div class="notice-badges">
-                <span class="course-code-badge">${escapeHTML(n.courseCode)}</span>
                 <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
               </div>
               <div class="notice-timestamp">
@@ -1348,31 +1711,17 @@
       const container = document.getElementById('student-courses-list');
       if (!container) return;
 
-      if (State.studentEnrollments.length === 0) {
+      if (State.studentSchedule.length === 0) {
         container.innerHTML = `
           <div class="empty-state-box">
-            <p>Henüz ders programı yüklemediniz</p>
-            <small>Yukarıdan ders programı PDF'inizi yükleyerek veya <strong>"⚡ Örnek Programı Yükle"</strong> butonuna basarak aldığınız dersleri sisteme ekleyebilirsiniz.</small>
+            <p>Henüz ders programı oluşturmadınız</p>
+            <small>Yukarıdaki formdan kendi haftalık derslerinizi tek tek ekleyebilirsiniz.</small>
           </div>
         `;
         return;
       }
 
-      const enrolledCourses = State.classes.filter((c) =>
-        State.studentEnrollments.includes(c.code.toUpperCase())
-      );
-
-      const baseCourses = enrolledCourses.length > 0
-        ? enrolledCourses
-        : State.studentEnrollments.map((code) => ({
-          code,
-          name: `${code} Dersi`,
-          day: 'Takipte',
-          time: '09:00 - 11:50',
-          room: 'Derslik'
-        }));
-
-      const filteredCourses = filterAndSortCourses(baseCourses, State.filters.studentCourses);
+      const filteredCourses = filterAndSortCourses(State.studentSchedule, State.filters.studentCourses);
       if (filteredCourses.length === 0) {
         container.innerHTML = `
           <div class="empty-state-box">
@@ -1386,13 +1735,13 @@
       container.innerHTML = filteredCourses.map((c) => `
         <div class="course-card-mini student-card">
           <div class="course-card-top">
-            <span class="course-card-code student-course-code">${escapeHTML(c.code)}</span>
             <span class="course-card-day">${escapeHTML(c.day || 'Haftalık')}</span>
+            <button type="button" class="btn-remove-mini" title="Dersi Kaldır" onclick="window.kampusAcilRemoveStudentCourse('', '${escapeHTML(c.id || '')}')">✕</button>
           </div>
           <div class="course-card-name">${escapeHTML(c.name)}</div>
           <div class="course-card-meta">
             <span>⏰ ${escapeHTML(c.time || '09:00 - 11:50')}</span>
-            <span>📍 ${escapeHTML(c.room || 'Derslik')}</span>
+            ${c.instructor ? `<span>👤 ${escapeHTML(c.instructor)}</span>` : ''}
           </div>
         </div>
       `).join('');
@@ -1404,19 +1753,20 @@
       const feed = document.getElementById('student-feed');
       if (!feed) return;
 
-      if (State.studentEnrollments.length === 0) {
+      if (State.studentSchedule.length === 0) {
         feed.innerHTML = `
           <div class="empty-state-box">
             <p>Henüz ders seçmediniz</p>
-            <small>Yukarıdan ders programı PDF'inizi yüklediğinizde sadece aldığınız derslerin hocalarından duyuru alacaksınız.</small>
+            <small>Yukarıdaki formdan kendi haftalık derslerinizi eklediğinizde sadece aldığınız derslerin hocalarından duyuru alacaksınız.</small>
           </div>
         `;
         return;
       }
 
-      // SADECE öğrencinin aldığı derslerin duyurularını filtreler (Spam engelleme kuralı)
+      // SADECE öğrencinin aldığı derslerin duyurularını filtreler (Ders Adı üzerinden eşleşme)
+      const studentNames = State.studentSchedule.map((s) => (s.name || '').trim().toLocaleLowerCase('tr'));
       const myNotices = State.notices.filter((n) =>
-        State.studentEnrollments.includes(n.courseCode.toUpperCase())
+        n.courseName && studentNames.includes(n.courseName.trim().toLocaleLowerCase('tr'))
       );
 
       if (myNotices.length === 0) {
@@ -1452,7 +1802,6 @@
             <div class="notice-card-top">
               <div class="notice-badges">
                 <span class="status-badge ${badgeInfo.badgeClass}">${badgeInfo.label}</span>
-                <span class="course-code-badge">${escapeHTML(n.courseCode)}</span>
               </div>
               <div class="notice-timestamp">
                 <span>${getRelativeTime(n.timestamp)}</span>
@@ -1525,6 +1874,92 @@
   // Arayüzde: Duyuru detay modal penceresini açar
   window.kampusAcilOpenNoticeModal = function (noticeId) {
     UI.openNoticeModal(noticeId);
+  };
+
+  // Yönetim Paneli: Seçili kaydı düzenlemek üzere forma aktarır
+  window.kampusAcilAdminEdit = function (recordId) {
+    const record = State.classes.find((c) => c.id === recordId);
+    if (!record) return;
+
+    State.adminEditingId = recordId;
+    const nameInput = document.getElementById('admin-field-name');
+    const instructorInput = document.getElementById('admin-field-instructor');
+    const daySelect = document.getElementById('admin-field-day');
+    const timeInput = document.getElementById('admin-field-time');
+    const deptInput = document.getElementById('admin-field-department');
+    const titleEl = document.getElementById('admin-form-title');
+    const submitBtn = document.getElementById('admin-form-submit-btn');
+    const cancelBtn = document.getElementById('admin-form-cancel-btn');
+
+    if (nameInput) nameInput.value = record.name || '';
+    if (instructorInput) instructorInput.value = record.instructor || '';
+    if (daySelect) daySelect.value = record.day || '';
+    if (timeInput) timeInput.value = record.time || '';
+    if (deptInput) deptInput.value = record.department || '';
+
+    if (titleEl) titleEl.textContent = 'Kaydı Güncelle';
+    if (submitBtn) submitBtn.textContent = '💾 Değişiklikleri Kaydet';
+    if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+    UI.switchAdminView('form');
+    if (nameInput) nameInput.focus();
+  };
+
+  // Yönetim Paneli: Onay alarak kaydı hem panelden hem ana siteden siler
+  window.kampusAcilAdminDelete = function (recordId) {
+    const target = State.classes.find((c) => c.id === recordId);
+    if (!target) return;
+
+    if (confirm(`"${target.name}" kaydını silmek istediğinize emin misiniz? Bu işlem ana siteden de kaldıracaktır.`)) {
+      const updatedClasses = State.classes.filter((c) => c.id !== recordId);
+      Storage.saveClasses(updatedClasses);
+
+      const targetNameLower = (target.name || '').trim().toLocaleLowerCase('tr');
+      const updatedSchedule = State.studentSchedule.filter(
+        (s) => s.sourceId !== recordId && (s.name || '').trim().toLocaleLowerCase('tr') !== targetNameLower
+      );
+      Storage.saveStudentSchedule(updatedSchedule);
+
+      const updatedEnrollments = State.studentEnrollments.filter(
+        (val) => val.toLocaleLowerCase('tr') !== targetNameLower
+      );
+      Storage.saveEnrollments(updatedEnrollments);
+
+      if (State.adminEditingId === recordId) {
+        UI.resetAdminForm();
+      }
+
+      RealtimeSync.broadcast('CLASSES_UPDATED', updatedClasses);
+      UI.renderAll();
+      Toast.show('Kayıt Silindi', `"${target.name}" sistemden kaldırıldı.`, 'info');
+    }
+  };
+
+  // Öğretmen kartından tek dersi kaldırır
+  window.kampusAcilRemoveInstructorCourse = function (courseId) {
+    const updated = State.classes.filter((c) => c.id !== courseId);
+    Storage.saveClasses(updated);
+    RealtimeSync.broadcast('CLASSES_UPDATED', updated);
+    UI.renderAll();
+    Toast.show('Ders Kaldırıldı', 'Ders programınızdan çıkarıldı.', 'info');
+  };
+
+  // Öğrenci kartından tek dersi kaldırır
+  window.kampusAcilRemoveStudentCourse = function (courseCode, courseId) {
+    const updatedSchedule = State.studentSchedule.filter(
+      (c) => c.id !== courseId && (!courseCode || (c.code || '').toUpperCase() !== courseCode.toUpperCase())
+    );
+    Storage.saveStudentSchedule(updatedSchedule);
+
+    if (courseCode) {
+      const updatedEnrollments = State.studentEnrollments.filter(
+        (code) => code.toUpperCase() !== courseCode.toUpperCase()
+      );
+      Storage.saveEnrollments(updatedEnrollments);
+    }
+
+    UI.renderAll();
+    Toast.show('Ders Kaldırıldı', 'Ders takip listenizden çıkarıldı.', 'info');
   };
 
   // ==========================================================================
@@ -1606,13 +2041,11 @@
       if (!matchesDay) return false;
       if (!query) return true;
 
-      const haystack = `${c.code || ''} ${c.name || ''} ${c.day || ''} ${c.room || ''}`.toLocaleLowerCase('tr');
+      const haystack = `${c.name || ''} ${c.day || ''} ${c.instructor || ''} ${c.department || ''}`.toLocaleLowerCase('tr');
       return haystack.includes(query);
     });
 
-    if (sort === 'code-asc') {
-      result = [...result].sort((a, b) => (a.code || '').localeCompare(b.code || '', 'tr', { sensitivity: 'base' }));
-    } else if (sort === 'name-asc') {
+    if (sort === 'name-asc') {
       result = [...result].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'tr', { sensitivity: 'base' }));
     } else if (sort === 'name-desc') {
       result = [...result].sort((a, b) => (b.name || '').localeCompare(a.name || '', 'tr', { sensitivity: 'base' }));
@@ -1632,7 +2065,7 @@
       if (!matchesCategory) return false;
       if (!query) return true;
 
-      const haystack = `${n.courseCode || ''} ${n.courseName || ''} ${n.message || ''}`.toLocaleLowerCase('tr');
+      const haystack = `${n.courseName || ''} ${n.message || ''}`.toLocaleLowerCase('tr');
       return haystack.includes(query);
     });
 
@@ -1640,8 +2073,6 @@
       result = [...result].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     } else if (sort === 'oldest') {
       result = [...result].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-    } else if (sort === 'code-asc') {
-      result = [...result].sort((a, b) => (a.courseCode || '').localeCompare(b.courseCode || '', 'tr', { sensitivity: 'base' }));
     } else if (sort === 'name-asc') {
       result = [...result].sort((a, b) => (a.courseName || '').localeCompare(b.courseName || '', 'tr', { sensitivity: 'base' }));
     }
