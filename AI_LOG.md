@@ -22,10 +22,10 @@ Bu doküman, söz konusu sistemin yapay zeka (AI) destekli eşli programlama (pa
 
 ## 🧭 2. Yapay Zeka ile Geliştirme Süreci ve İterasyon Aşamaları
 
-Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka iş birliğine dayalı **8 temel iterasyon** üzerinden yürütülmüştür:
+Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka iş birliğine dayalı **11 temel iterasyon** üzerinden yürütülmüştür:
 
 ```
-[İterasyon 1-5: Çekirdek Mimari & Mobil UX] ➔ [İterasyon 6: Arama, Filtreleme & Sıralama] ➔ [İterasyon 7: Kullanıcı Etkileşimi] ➔ [İterasyon 8: Excel & Tablo Ayrıştırma]
+[İterasyon 1-5: Çekirdek] ➔ [İterasyon 6-8: Arama & Etkileşim] ➔ [İterasyon 9-10: Admin CRUD & UX] ➔ [İterasyon 11: KampüsAcil AI Asistan & Özetleyici]
 ```
 
 ### İterasyon 1: Temsilcisiz İletişim ve Problem Tespiti
@@ -62,6 +62,31 @@ Proje geliştirme süreci, tek seferlik bir kod üretimi yerine insan-yapay zeka
 ### İterasyon 8: Excel (`.xlsx` / `.xls` / `.csv`) Desteği ve Akıllı Tablo Ayrıştırma
 - **Kullanıcı İhtiyacı:** *"Excel dosyası yüklendiğinde dersler tespit edilemiyor ve haftalık tablo PDF'lerinde boş saat satırları sahte ders olarak görünüyor."*
 - **Yapay Zeka Çözümü:** **SheetJS (`xlsx.full.min.js`)** entegre edilerek `.xlsx`, `.xls` ve `.csv` dosyalarının hem satır bazlı hem de gün sütunlu matris yapıda okunması (`convertTableRowsToLines()`) sağlandı. PDF tarafında ise X/Y koordinatlarına göre tablo sütunlarını günlerle eşleştiren `tryExtractPdfTable()` eklendi ve ders adı/kodu içermeyen boş saat satırlarının elenmesi sağlandı.
+
+### İterasyon 9: Yönetim Paneli (Admin Panel — Dashboard & Tam CRUD)
+- **Kullanıcı İhtiyacı:** *"Site içerisindeki içeriklerin yönetilebildiği, sol dikey menülü, dinamik istatistik kartlı, tablo aramalı ve localStorage kalıcılığına sahip bir Yönetim Paneli (CRUD) eklensin; formda ders kodu ve derslik alanları olmasın."*
+- **Yapay Zeka Çözümü:**
+  - `#screen-admin` ekranı ve sol dikey navigasyon menüsü (`.admin-sidebar`: `Dashboard`, `Kayıt Listesi`, `Yeni Kayıt Ekle`, `← Ana Siteye Dön`) oluşturuldu.
+  - **Dashboard:** Dinamik istatistik kartları (`Toplam Kayıt`, `Toplam Duyuru`, `Takip Edilen Ders`, `Toplam Okunma`) ve `Son Eklenen Kayıtlar` listesi eklendi.
+  - **Create & Update:** Ders kodu ve derslik olmadan 5 zorunlu alandan (`Ders Adı`, `Öğretim Elemanı`, `Gün`, `Saat`, `Bölüm / Açıklama`) oluşan form ve doğrulama mantığı kuruldu; güncelleme işlemi hem tabloya hem de Öğretmen/Öğrenci ekranlarına yansıtıldı.
+  - **Read & Delete:** Benzersiz `id` değerine sahip arama yapılabilir tablo (`.admin-table`) ile her satıra `✏️ Düzenle` ve onaylı (`confirm()`) `🗑️ Sil` butonları eklendi.
+
+### İterasyon 10: Manuel Haftalık Program, Sekmeli Görünüm, Ders Kodu Temizliği & Modal Düzeltmesi
+- **Kullanıcı İhtiyacı:** *"Öğretmen ve öğrenci kendi haftalık ders programını kendisi oluştursun; panellerde PDF/Excel yükleme kutusu kaldırılsın, üst köşeye `+ Ekle` butonu konulsun, ders listesi ayrı bir sekmede (`Dersleri Listele`) tam genişlikte açılsın, ders kodlarıyla ilgili tüm ifadeler kaldırılsın ve detay modalındaki bulanıklık düzeltilsin."*
+- **Yapay Zeka Çözümü:**
+  - Öğretmen ve Öğrenci panellerinden PDF/Excel yükleme kutuları kaldırılarak başlık köşesine açılır-kapanır **`+ Ekle`** butonu ve varsayılan gizli manuel program formları (`#instructor-manual-course-form`, `#student-manual-course-form`) eklendi.
+  - Panellere `.panel-tabs-bar` sekme çubuğu eklenerek **Duyurular/Bildirimler** ve **Dersleri Listele** görünümleri ayrıldı; ders kartları tam genişlikte yan yana çoklu sütun düzenine geçirildi.
+  - Arayüzdeki tüm ders kodu (`ALG589`, `VER212`, `Ders Kodu A-Z`) ifadeleri kaldırıldı ve eşleşme tamamen **ders adı** ve benzersiz **ID** üzerinden sağlandı.
+  - Detay modalının bulanık görünmesine yol açan `.modal-backdrop` (`z-index: 1000`) / `.modal-dialog` (`z-index: 1`) katman çakışması `z-index: 1` / `z-index: 2` olarak düzeltildi.
+
+### İterasyon 11: Yapay Zekâ Asistanı (Chatbot), AI Duyuru Oluşturucu ve Akıllı Özetleyici
+- **Kullanılan Yapay Zekâ Aracı:** Antigravity (Gemini tabanlı yapay zekâ kodlama asistanı) ile eşli programlama (pair programming).
+- **Eklenen Yapay Zekâ Özellikleri (`KampusAI`):**
+  1. **KampüsAcil AI Asistan (Chatbot Widget):** Sağ alt köşede açılır/kapanır sohbet penceresi (`#ai-assistant-panel`). Kullanıcının doğal dil sorularını (*"Bugünkü derslerim neler?"*, *"İptal olan ders var mı?"*, *"Son duyuruları özetle"*, *"Önemli duyurularım"*, *"Duyuru taslağı oluştur"*) sistemdeki canlı veriler (`State.classes`, `State.studentSchedule`, `State.notices`, favoriler) üzerinden analiz ederek yanıtlar.
+  2. **AI Duyuru Oluşturucu:** Öğretmen panelinde girilen kısa anahtar kelimelerden (`#instructor-ai-keywords`) seçili ders ve duyuru türüne uygun resmi Türkçe duyuru taslağı üretir.
+  3. **AI Akıllı Bildirim Özeti:** Öğrenci panelinde (`#student-ai-summary-card`) gelen bildirimleri önceliğe ve okunma durumuna göre analiz edip tek bakışta özet sunar.
+- **Kod Temizliği:** Artık kullanılmayan harici PDF/Excel CDN betikleri (`pdf.min.js`, `xlsx.full.min.js`) ve `AIPdfExtractor` ölü kod bloğu yapıyı bozmadan temizlenerek canlı yayın performansı artırıldı.
+- **Yapay Zekâdan Nasıl Yararlanıldı?** Doğal dil niyet sınıflandırma kurallarının modellenmesi, Türkçe morfoloji/anahtar kelime eşleştirme mantığının kurulması, erişilebilir chatbot arayüzü ve `localStorage` tabanlı canlı sitede %100 çalışır mimarinin tasarlanmasında yapay zekâdan yararlanıldı.
 
 ---
 
@@ -129,6 +154,6 @@ Bu mimaride yapay zekanın sağladığı en önemli avantajlardan biri **Veri Gi
 Yapay zeka eşliğinde geliştirilen bu projede:
 - Üniversite derslik ve hoca-öğrenci iletişimindeki kopukluklar giderilmiştir.
 - Karmaşık veritabanı ve sunucu kurulumlarına ihtiyaç duyulmadan, tamamen saf web teknolojileriyle kurumsal standartta çalışan bir platform üretilmiştir.
-- PDF ve Excel (`.xlsx`, `.xls`, `.csv`) ders programlarını ayrıştırabilen, anlık arama/filtreleme/sıralama sunan, koyu mod, detay modalı ve favori işaretleme özelliklerine sahip, masaüstü ve mobilde uyumlu modern bir kullanıcı arayüzü elde edilmiştir.
+- Öğretmen ve öğrencilerin kendi haftalık ders programlarını oluşturabildiği, sol menülü Yönetim Paneli (Dashboard + CRUD) üzerinden içeriklerin yönetilebildiği, anlık arama/filtreleme/sıralama, koyu mod, detay modalı ve favori işaretleme özelliklerine sahip, masaüstü ve mobilde uyumlu modern bir kullanıcı arayüzü elde edilmiştir.
 - `verify.py` doğrulama betiği ile `index.html` ve `app.js` arasındaki tüm DOM ID bağlantıları ve sözdizimi bütünlüğü test edilmiştir.
 

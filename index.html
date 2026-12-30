@@ -13,10 +13,6 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <!-- Mozilla PDF.js Kütüphanesi -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- SheetJS (Excel .xlsx / .xls / .csv) Kütüphanesi -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 
 <body class="theme-light">
@@ -282,6 +278,15 @@
             </div>
           </div>
 
+          <!-- AI DUYURU OLUŞTURUCU -->
+          <div class="ai-generator-box">
+            <label for="instructor-ai-keywords" class="form-label ai-gen-label">✨ Yapay Zekâ ile Duyuru Metni Oluştur:</label>
+            <div class="ai-gen-row">
+              <input type="text" id="instructor-ai-keywords" class="form-input" placeholder="Kısa not yazın (Örn: sağlık raporu, telafi haftaya, saat 15:00)">
+              <button type="button" id="instructor-ai-generate-btn" class="btn btn-ai">✨ AI Oluştur</button>
+            </div>
+          </div>
+
           <div class="form-group" style="margin-bottom:14px;">
             <label class="form-label" style="font-weight:700;">Duyuru / İptal Mesajınız:</label>
             <textarea id="instructor-notice-text" class="form-input form-textarea" rows="3"
@@ -494,6 +499,15 @@
                 duyuru ve iptaller burada listelenir.</p>
             </div>
           </div>
+        </div>
+
+        <!-- AI AKILLI ÖZET KARTI -->
+        <div id="student-ai-summary-card" class="ai-summary-card">
+          <div class="ai-summary-header">
+            <span>✨ <strong>AI Akıllı Bildirim Özeti</strong></span>
+            <button type="button" id="student-ai-refresh-btn" class="btn-ai-mini">Yenile</button>
+          </div>
+          <p id="student-ai-summary-text" class="ai-summary-text">Bildirimler analiz ediliyor...</p>
         </div>
 
         <div class="filter-toolbar filter-toolbar-stack">
@@ -737,6 +751,45 @@
         <button type="button" id="notice-modal-favorite-btn" class="btn-favorite">☆ Önemli İşaretle</button>
         <button type="button" id="notice-modal-ack-btn" class="btn-ack hidden">👁️ Okudum / Anladım</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       6. KAMPÜSACİL YAPAY ZEKÂ ASİSTANI (CHATBOT WIDGET)
+       ========================================================================== -->
+  <div id="ai-assistant-root" class="ai-assistant-root">
+    <button type="button" id="ai-assistant-toggle" class="ai-fab-btn" aria-label="Yapay Zeka Asistanını Aç">
+      <span>🤖</span>
+      <span>AI Asistan</span>
+    </button>
+
+    <div id="ai-assistant-panel" class="ai-chat-panel hidden" role="dialog" aria-label="KampüsAcil AI Asistan">
+      <div class="ai-chat-header">
+        <div class="ai-chat-title">
+          <span>🤖</span>
+          <div>
+            <strong>KampüsAcil AI Asistan</strong>
+            <small>Akıllı Ders &amp; Duyuru Yardımcısı</small>
+          </div>
+        </div>
+        <button type="button" id="ai-assistant-close" class="ai-chat-close" aria-label="Asistanı Kapat">✕</button>
+      </div>
+
+      <div class="ai-quick-chips" id="ai-quick-chips">
+        <button type="button" class="ai-chip-btn" data-ai-prompt="Bugünkü derslerim neler?">📅 Bugünkü dersler</button>
+        <button type="button" class="ai-chip-btn" data-ai-prompt="İptal olan ders var mı?">🛑 İptal var mı?</button>
+        <button type="button" class="ai-chip-btn" data-ai-prompt="Son duyuruları özetle">✨ Duyuruları özetle</button>
+        <button type="button" class="ai-chip-btn" data-ai-prompt="Duyuru taslağı oluştur">✍️ Taslak yaz</button>
+      </div>
+
+      <div id="ai-chat-messages" class="ai-chat-messages">
+        <!-- JS ile doldurulur -->
+      </div>
+
+      <form id="ai-chat-form" class="ai-chat-input-bar">
+        <input type="text" id="ai-chat-input" class="form-input ai-chat-input" placeholder="Bir soru sorun (Örn: Bugün dersim var mı?)..." autocomplete="off" required>
+        <button type="submit" id="ai-chat-send" class="btn btn-ai ai-send-btn">Gönder</button>
+      </form>
     </div>
   </div>
 

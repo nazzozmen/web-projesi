@@ -3458,3 +3458,263 @@ body.theme-dark .admin-sidebar {
 .panel-single-main .courses-grid {
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
 }
+
+/* ==========================================================================
+   21. YAPAY ZEKÂ ASİSTANI, DUYURU OLUŞTURUCU VE AKILLI ÖZET KARTI
+   ========================================================================== */
+.ai-generator-box {
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(37, 99, 235, 0.08));
+  border: 1px solid rgba(124, 58, 237, 0.25);
+}
+
+.ai-gen-label {
+  display: block;
+  font-weight: 700;
+  color: var(--color-purple);
+  margin-bottom: 8px;
+}
+
+.ai-gen-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-ai {
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #ffffff;
+  border: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-ai:hover {
+  filter: brightness(1.08);
+}
+
+.ai-summary-card {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(13, 148, 136, 0.08));
+  border: 1px solid rgba(124, 58, 237, 0.25);
+}
+
+.ai-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--color-text-main);
+}
+
+.btn-ai-mini {
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: var(--color-surface);
+  color: var(--color-purple);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-ai-mini:hover {
+  background: var(--color-purple);
+  color: #ffffff;
+}
+
+.ai-summary-text {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* Floating AI Asistan Chatbot */
+.ai-assistant-root {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 950;
+}
+
+.ai-fab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(124, 58, 237, 0.35);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.ai-fab-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(124, 58, 237, 0.45);
+}
+
+.ai-chat-panel {
+  position: fixed;
+  right: 22px;
+  bottom: 78px;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  height: 470px;
+  max-height: calc(100vh - 110px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeIn 180ms ease-out;
+}
+
+.ai-chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #7c3aed, #2563eb);
+  color: #ffffff;
+}
+
+.ai-chat-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-chat-title span {
+  font-size: 1.4rem;
+}
+
+.ai-chat-title strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.ai-chat-title small {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.ai-chat-close {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ai-quick-chips {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.ai-chip-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ai-chip-btn:hover {
+  border-color: var(--color-purple);
+  color: var(--color-purple);
+}
+
+.ai-chat-messages {
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-msg {
+  max-width: 85%;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.ai-msg-bot {
+  align-self: flex-start;
+  background: var(--color-surface-muted);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-border);
+}
+
+.ai-msg-user {
+  align-self: flex-end;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.ai-chat-input-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.ai-chat-input {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+}
+
+.ai-send-btn {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .ai-gen-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ai-assistant-root {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .ai-chat-panel {
+    right: 12px;
+    bottom: 70px;
+    width: calc(100vw - 24px);
+  }
+}

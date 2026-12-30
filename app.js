@@ -304,427 +304,145 @@
   };
 
   // ==========================================================================
-  // 5. DERS PROGRAMI & PDF AYRIŞTIRICI (AIPdfExtractor)
-  // Arayüzde: PDF yükleme kutusuna dosya atıldığında çalışan motordur.
-  // Mozilla PDF.js ile PDF'in metnini çıkarır, Regex kurallarıyla dersleri ayrıştırır.
+  // 5. KAMPÜSACİL YAPAY ZEKÂ MOTORU (KampusAI)
+  // Duyuru metni üretimi, canlı bildirim özetleme ve doğal dil asistanı
   // ==========================================================================
-  const AIPdfExtractor = {
-    // Mozilla PDF.js kütüphanesinin web worker motorunu ayarlar
-    init() {
-      if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
+  const KampusAI = {
+    getTodayTurkishDay() {
+      const days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+      return days[new Date().getDay()];
     },
 
-    // 1. PDF, Excel (.xlsx/.xls/.csv) veya metin dosyasından satır satır okunabilir veri çıkarır
-    async extractTextFromFile(file) {
-      this.init();
-      const fileName = file.name ? file.name.toLowerCase() : '';
-      const isPdf = file.type === 'application/pdf' || fileName.endsWith('.pdf');
-      const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv');
+    // Öğretmenin girdiği anahtar kelimelerden resmi ve net duyuru taslağı üretir
+    generateAnnouncementDraft(keywords, courseName, noticeType) {
+      const raw = (keywords || '').trim();
+      const lower = raw.toLocaleLowerCase('tr');
+      const subject = courseName ? `"${courseName}"` : 'Bugünkü';
+      const timeMatch = raw.match(/\b(\d{1,2}[:.]\d{2})\b/);
+      const timeStr = timeMatch ? timeMatch[1].replace('.', ':') : null;
 
-      if (isExcel && window.XLSX) {
-        try {
-          const arrayBuffer = await file.arrayBuffer();
-          const workbook = window.XLSX.read(arrayBuffer, { type: 'array' });
-          const allLines = [];
-
-          workbook.SheetNames.forEach((sheetName) => {
-            const sheet = workbook.Sheets[sheetName];
-            const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-            const lines = this.convertTableRowsToLines(rows);
-            allLines.push(...lines);
-          });
-
-          if (allLines.length > 0) return allLines.join('\n');
-        } catch (err) {
-          console.warn('Excel okuma hatası:', err);
-        }
+      if (lower.includes('sağlık') || lower.includes('rapor') || lower.includes('hasta')) {
+        const telafiNote = lower.includes('telafi')
+          ? ' Telafi dersi tarihi ve saati ayrıca paylaşılacaktır.'
+          : ' Güncel telafi bilgisi en kısa sürede duyurulacaktır.';
+        return `Değerli öğrenciler, ${subject} dersimiz sağlık raporum sebebiyle bugün yapılamayacaktır.${telafiNote}`;
       }
 
-      if (isPdf && window.pdfjsLib) {
-        try {
-          const arrayBuffer = await file.arrayBuffer();
-          const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-          let fullText = '';
-
-          // Her sayfayı tek tek dolaş ve konum (X/Y) bilgisiyle metin katmanını oku
-          for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
-            const page = await pdfDoc.getPage(pageNum);
-            const content = await page.getTextContent();
-            const items = content.items
-              .filter((it) => it.str && it.str.trim().length > 0)
-              .map((it) => ({
-                str: it.str.trim(),
-                x: it.transform[4],
-                y: it.transform[5]
-              }));
-
-            // Y değerine göre (yukarıdan aşağıya) satır grupları oluştur
-            items.sort((a, b) => b.y - a.y || a.x - b.x);
-            const yRows = [];
-            for (const item of items) {
-              const lastRow = yRows[yRows.length - 1];
-              if (lastRow && Math.abs(lastRow.y - item.y) <= 6) {
-                lastRow.items.push(item);
-              } else {
-                yRows.push({ y: item.y, items: [item] });
-              }
-            }
-
-            // Tablo (gün sütunları) varsa sütunlara göre eşleştir, yoksa satır satır birleştir
-            const tableText = this.tryExtractPdfTable(yRows);
-            if (tableText) {
-              fullText += tableText + '\n';
-            } else {
-              for (const row of yRows) {
-                row.items.sort((a, b) => a.x - b.x);
-                fullText += row.items.map((i) => i.str).join(' ') + '\n';
-              }
-            }
-          }
-
-          if (fullText.trim().length > 0) return fullText;
-        } catch (err) {
-          console.warn('PDF.js okuma hatası:', err);
-        }
+      if (lower.includes('sınav') || lower.includes('vize') || lower.includes('final') || lower.includes('proje') || lower.includes('ödev')) {
+        const detail = raw ? ` (${raw})` : '';
+        return `Değerli öğrenciler, ${subject} dersi kapsamında sınav/değerlendirme ve teslim takvimiyle ilgili önemli bir güncelleme yapılmıştır${detail}. Lütfen hazırlıklarınızı buna göre tamamlayınız.`;
       }
 
-      // PDF/Excel değilse veya hata verirse FileReader ile düz metin oku
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => resolve(e.target.result || '');
-        reader.onerror = () => reject(new Error('Dosya okunamadı'));
-        reader.readAsText(file, 'UTF-8');
+      if (noticeType === 'time' || lower.includes('saat') || lower.includes('erte') || lower.includes('erken') || timeStr) {
+        const newHour = timeStr || '14:00';
+        return `Değerli öğrenciler, ${subject} dersimizin başlangıç saati ${newHour} olarak güncellenmiştir. Katılımınızı saat değişikliğine göre planlamanızı rica ederim.`;
+      }
+
+      if (noticeType === 'room' || lower.includes('derslik') || lower.includes('sınıf') || lower.includes('amfi') || lower.includes('lab')) {
+        return `Değerli öğrenciler, ${subject} dersimiz için mekan güncellemesi yapılmıştır${raw ? ` (${raw})` : ''}. Lütfen ders saatinde belirtilen yeni derslikte hazır bulununuz.`;
+      }
+
+      if (noticeType === 'cancel' || lower.includes('iptal') || lower.includes('yapılmayacak')) {
+        return `Değerli öğrenciler, ${subject} dersimiz bugün gerçekleştirilemeyecektir${raw ? ` (${raw})` : ''}. Telafi programı daha sonra duyurulacaktır.`;
+      }
+
+      if (raw) {
+        return `Değerli öğrenciler, ${subject} dersi hakkında önemli bilgilendirme: ${raw}. Bilgilerinize sunarım.`;
+      }
+
+      return `Değerli öğrenciler, ${subject} dersi ile ilgili güncel duyuru paylaşılmıştır. Lütfen ders programınızı kontrol ediniz.`;
+    },
+
+    // Öğrencinin canlı bildirimlerini önceliğe göre analiz edip özet çıkarır
+    summarizeNotices(notices, ackIds) {
+      if (!notices || notices.length === 0) {
+        return 'Şu anda takip ettiğiniz derslere ait aktif bir duyuru veya iptal bulunmuyor. Ders programınız normal akışında devam ediyor.';
+      }
+
+      const counts = { cancel: 0, time: 0, room: 0, urgent: 0 };
+      let unreadCount = 0;
+
+      notices.forEach((n) => {
+        const t = n.type || 'cancel';
+        if (counts[t] !== undefined) counts[t]++;
+        if (!ackIds.includes(n.id)) unreadCount++;
       });
+
+      const parts = [];
+      if (counts.cancel > 0) parts.push(`${counts.cancel} ders iptali`);
+      if (counts.time > 0) parts.push(`${counts.time} saat değişikliği`);
+      if (counts.room > 0) parts.push(`${counts.room} derslik değişikliği`);
+      if (counts.urgent > 0) parts.push(`${counts.urgent} acil duyuru`);
+
+      const latest = notices[0];
+      const unreadText = unreadCount > 0 ? `${unreadCount} okunmamış bildiriminiz var.` : 'Tüm bildirimleri okudunuz.';
+      return `Toplam ${notices.length} bildirim (${parts.join(', ')}). ${unreadText} En güncel mesaj "${latest.courseName}" dersi için: "${latest.message}"`;
     },
 
-    // Excel 2D tablo satırlarını gün/saat bilgisi korunmuş satırlara dönüştürür
-    convertTableRowsToLines(rows) {
-      const dayRegex = /(Pazartesi|Salı|Sali|Çarşamba|Carsamba|Perşembe|Persembe|Cuma|Cumartesi|Pazar)/i;
-      let dayColumns = null;
-      const lines = [];
+    // Chatbot sorusunu doğal dil niyetine göre yanıtlar
+    answerQuestion(query) {
+      const q = (query || '').trim().toLocaleLowerCase('tr');
+      const today = this.getTodayTurkishDay();
+      const activeCourses = State.activeRole === 'student' ? State.studentSchedule : State.classes;
+      const myFavs = Storage.getFavorites();
+      const myAcks = Storage.getMyAcks();
 
-      for (const row of rows) {
-        if (!Array.isArray(row)) continue;
-        const cells = row.map((c) => String(c == null ? '' : c).replace(/\s+/g, ' ').trim());
-        const nonEmpty = cells.filter(Boolean);
-        if (nonEmpty.length === 0) continue;
-
-        // Bu satırda 2 veya daha fazla gün başlığı varsa matris tablo başlığı olarak işaretle
-        const foundDayCols = [];
-        cells.forEach((cell, colIdx) => {
-          const m = cell.match(dayRegex);
-          if (m) foundDayCols.push({ colIdx, day: m[1] });
-        });
-
-        if (foundDayCols.length >= 2) {
-          dayColumns = foundDayCols;
-          continue;
-        }
-
-        if (dayColumns) {
-          // Satırdaki saat bilgisini bul (genelde ilk sütunda olur)
-          const rowTimeCell = cells.find((c) => /(\d{1,2})[:.](\d{2})/.test(c)) || '';
-          dayColumns.forEach(({ colIdx, day }) => {
-            const cellVal = cells[colIdx];
-            if (!cellVal || dayRegex.test(cellVal) && !/(\d{1,2})[:.](\d{2})/.test(cellVal)) return;
-            // Sadece saat yazan hücreleri atla
-            if (/^(\d{1,2}[:.]\d{2})(\s*[-–]\s*\d{1,2}[:.]\d{2})?$/.test(cellVal)) return;
-            const timePart = /(\d{1,2})[:.](\d{2})/.test(cellVal) ? '' : rowTimeCell;
-            lines.push(`${day} ${timePart} | ${cellVal}`.trim());
-          });
-        } else {
-          lines.push(nonEmpty.join(' | '));
-        }
+      if (!q) {
+        return 'Size ders programınız, iptal/değişiklik duyuruları veya yeni duyuru taslağı oluşturma konusunda yardımcı olabilirim.';
       }
 
-      return lines;
-    },
-
-    // PDF içinde gün sütunlarından oluşan haftalık tablo varsa X koordinatına göre dersleri eşleştirir
-    tryExtractPdfTable(yRows) {
-      const dayRegex = /\b(Pazartesi|Salı|Sali|Çarşamba|Carsamba|Perşembe|Persembe|Cuma|Cumartesi|Pazar)\b/i;
-      let headerIdx = -1;
-      let dayCols = [];
-
-      for (let i = 0; i < yRows.length; i++) {
-        const matches = [];
-        for (const item of yRows[i].items) {
-          const m = item.str.match(dayRegex);
-          if (m) matches.push({ day: m[1], x: item.x });
+      // 1. Bugünkü / genel ders programı sorusu
+      if (q.includes('bugün') || q.includes('dersim') || q.includes('program')) {
+        if (activeCourses.length === 0) {
+          return 'Sistemde henüz kayıtlı dersiniz görünmüyor. "Dersleri Listele" sekmesindeki "+ Ekle" butonundan derslerinizi ekleyebilirsiniz.';
         }
-        if (matches.length >= 2) {
-          headerIdx = i;
-          dayCols = matches.sort((a, b) => a.x - b.x);
-          break;
+        if (q.includes('bugün')) {
+          const todayCourses = activeCourses.filter(
+            (c) => (c.day || '').toLocaleLowerCase('tr') === today.toLocaleLowerCase('tr')
+          );
+          if (todayCourses.length === 0) {
+            return `Bugün (${today}) için kayıtlı bir dersiniz görünmüyor. Toplam ${activeCourses.length} dersiniz sistemde kayıtlı.`;
+          }
+          const list = todayCourses.map((c) => `• ${c.name} (${c.time || 'Saat belirtilmedi'})`).join('\n');
+          return `Bugün (${today}) ${todayCourses.length} dersiniz var:\n${list}`;
         }
+        const summary = activeCourses.slice(0, 6).map((c) => `• ${c.name} (${c.day || ''} ${c.time || ''})`).join('\n');
+        return `Kayıtlı ${activeCourses.length} dersiniz bulunuyor:\n${summary}`;
       }
 
-      if (headerIdx === -1) return null;
-
-      // Sütun başlıklarının solundaki saat sütunu sınırını belirle
-      const firstDayX = dayCols[0].x - 35;
-      const lines = [];
-      let currentRowTime = '';
-
-      for (let i = headerIdx + 1; i < yRows.length; i++) {
-        const rowItems = yRows[i].items;
-        const rowText = rowItems.map((it) => it.str).join(' ');
-        const timeMatch = rowText.match(/(\d{1,2}[:.]\d{2})(?:\s*[-–]\s*(\d{1,2}[:.]\d{2}))?/);
-
-        // Sol sütunda saat varsa aktif satır saatini güncelle
-        const leftTimeItems = rowItems.filter((it) => it.x < firstDayX && /(\d{1,2})[:.](\d{2})/.test(it.str));
-        if (leftTimeItems.length > 0) {
-          const leftStr = leftTimeItems.map((it) => it.str).join(' ');
-          const lm = leftStr.match(/(\d{1,2}[:.]\d{2})(?:\s*[-–]\s*(\d{1,2}[:.]\d{2}))?/);
-          if (lm) currentRowTime = lm[0];
-        } else if (timeMatch && rowItems.every((it) => /(\d{1,2}[:.]\d{2})|[-–]/.test(it.str))) {
-          currentRowTime = timeMatch[0];
-          continue;
+      // 2. İptal kontrolü
+      if (q.includes('iptal')) {
+        const cancels = State.notices.filter((n) => (n.type || 'cancel') === 'cancel');
+        if (cancels.length === 0) {
+          return 'Şu anda sistemde iptal edilen bir ders duyurusu bulunmuyor.';
         }
-
-        // Gün sütunlarına düşen metinleri en yakın gün sütununa ata
-        const buckets = new Map();
-        for (const item of rowItems) {
-          if (item.x < firstDayX) continue;
-          if (/^(\d{1,2}[:.]\d{2})(\s*[-–]\s*\d{1,2}[:.]\d{2})?$/.test(item.str)) continue;
-
-          let nearest = dayCols[0];
-          let minDist = Math.abs(item.x - nearest.x);
-          for (const col of dayCols) {
-            const d = Math.abs(item.x - col.x);
-            if (d < minDist) {
-              minDist = d;
-              nearest = col;
-            }
-          }
-          if (!buckets.has(nearest.day)) buckets.set(nearest.day, []);
-          buckets.get(nearest.day).push(item.str);
-        }
-
-        buckets.forEach((parts, day) => {
-          const cellText = parts.join(' ').trim();
-          if (cellText.length >= 3) {
-            const timePart = currentRowTime || '09:00 - 09:50';
-            lines.push(`${day} ${timePart} | ${cellText}`);
-          }
-        });
+        const list = cancels.slice(0, 4).map((n) => `• ${n.courseName}: ${n.message}`).join('\n');
+        return `Sistemde ${cancels.length} adet ders iptali duyurusu var:\n${list}`;
       }
 
-      return lines.length > 0 ? lines.join('\n') : null;
-    },
-
-    // 2. Ham metin içinden Günleri, Saatleri, Ders Kodlarını ve Derslikleri çıkarır
-    parseSchedule(rawText) {
-      if (!rawText || !rawText.trim()) return [];
-
-      const lines = rawText.split('\n').map((l) => l.trim()).filter((l) => l.length > 3);
-      const days = [
-        { name: 'Pazartesi', regex: /(?:Pazartesi|Pzt)\b/i },
-        { name: 'Salı', regex: /(?:Salı|Sali|Sal)\b/i },
-        { name: 'Çarşamba', regex: /(?:Çarşamba|Carsamba|Çar)\b/i },
-        { name: 'Perşembe', regex: /(?:Perşembe|Persembe|Per)\b/i },
-        { name: 'Cuma', regex: /(?:Cuma|Cum)\b/i },
-        { name: 'Cumartesi', regex: /(?:Cumartesi|Cmt)\b/i },
-        { name: 'Pazar', regex: /(?:Pazar|Paz)\b/i }
-      ];
-
-      const extracted = [];
-      let currentDay = 'Pazartesi';
-
-      for (const line of lines) {
-        // Satır sadece bir gün başlığı mı? (Örn: "PAZARTESİ")
-        for (const d of days) {
-          if (d.regex.test(line)) {
-            if (!/(\d{1,2})[:.](\d{2})/.test(line)) {
-              currentDay = d.name;
-            }
-          }
+      // 3. Önemli / Favori duyurular
+      if (q.includes('önemli') || q.includes('favori') || q.includes('yıldız')) {
+        const favNotices = State.notices.filter((n) => myFavs.includes(n.id));
+        if (favNotices.length === 0) {
+          return 'Henüz "Önemli" olarak işaretlediğiniz bir duyuru bulunmuyor.';
         }
-
-        // Satırda saat bilgisi (Örn: 09:00 - 11:50) var mı?
-        const timeMatches = line.match(/(\d{1,2})[:.](\d{2})/g);
-        if (!timeMatches) continue;
-
-        let lineDay = currentDay;
-        for (const d of days) {
-          if (d.regex.test(line)) {
-            lineDay = d.name;
-            break;
-          }
-        }
-
-        const timeStr = timeMatches.length >= 2
-          ? `${timeMatches[0].replace('.', ':')} - ${timeMatches[1].replace('.', ':')}`
-          : `${timeMatches[0].replace('.', ':')} - 11:50`;
-
-        // Ders kodu yakalama (Örn: BLM201, MAT101, CENG 102)
-        const codeMatch = line.match(/\b([A-ZÇĞİÖŞÜ]{2,5}\s*[-]?\s*\d{3,4}[A-Z]?)\b/);
-        let courseCode = codeMatch ? codeMatch[0].replace(/\s+/g, '').toUpperCase() : null;
-
-        // Derslik yakalama (Örn: Amfi-1, Lab-3, D204)
-        const roomMatch = line.match(/\b(Amfi[- ]?[0-9A-ZÇĞİÖŞÜ]+|Lab(?:oratuvar)?[- ]?[0-9A-ZÇĞİÖŞÜ]+|D[- ]?[0-9]{2,4}|Derslik[- ]?[0-9A-ZÇĞİÖŞÜ]+|Salon[- ]?[0-9A-ZÇĞİÖŞÜ]+)\b/i);
-        let room = roomMatch ? roomMatch[0].trim() : 'Derslik Tanımsız';
-
-        // Ders adı temizleme
-        let nameClean = line
-          .replace(new RegExp(lineDay, 'gi'), '')
-          .replace(/(?:Pzt|Sal|Çar|Per|Cum|Cmt|Paz)\b/gi, '')
-          .replace(/(\d{1,2})[:.](\d{2})/g, '')
-          .replace(/[-–|]/g, ' ');
-
-        if (codeMatch) nameClean = nameClean.replace(codeMatch[0], ' ');
-        if (roomMatch) nameClean = nameClean.replace(roomMatch[0], ' ');
-
-        let courseName = nameClean.replace(/\s+/g, ' ').trim();
-        // Sadece saat/gün içeren boş satırları sahte "Üniversite Dersi" olarak ekleme
-        if ((!courseName || courseName.length < 2) && !courseCode) {
-          continue;
-        }
-        if (!courseName || courseName.length < 2) {
-          courseName = `${courseCode} Dersi`;
-        }
-
-        if (!courseCode) {
-          const words = courseName.split(' ');
-          courseCode = words.length >= 2 ? words[0].slice(0, 3).toUpperCase() + '101' : 'DRS101';
-        }
-
-        extracted.push({
-          id: 'course_' + courseCode.toLowerCase() + '_' + Math.random().toString(36).substr(2, 4),
-          code: courseCode,
-          name: courseName,
-          day: lineDay,
-          time: timeStr,
-          room: room
-        });
+        const list = favNotices.slice(0, 4).map((n) => `• ${n.courseName}: ${n.message}`).join('\n');
+        return `Önemli işaretlediğiniz ${favNotices.length} duyuru:\n${list}`;
       }
 
-      return extracted;
-    },
-
-    // 3. Arayüzde %0'dan %100'e ilerleyen resmi yükleme çubuğu animasyonunu çalıştırır
-    runAnimation(prefix, onComplete) {
-      const card = document.getElementById(`${prefix}-ai-progress`);
-      const bar = document.getElementById(`${prefix}-progress-bar`);
-      const pct = document.getElementById(`${prefix}-scan-percent`);
-      const txt = document.getElementById(`${prefix}-scan-status-text`);
-
-      if (!card || !bar || !pct || !txt) {
-        if (onComplete) onComplete();
-        return;
+      // 4. Duyuru taslağı oluşturma
+      if (q.includes('taslak') || q.includes('yaz') || q.includes('oluştur')) {
+        const firstCourse = State.classes[0] ? State.classes[0].name : '';
+        const draft = this.generateAnnouncementDraft(query, firstCourse, State.selectedNoticeType);
+        return `Sizin için örnek bir duyuru taslağı hazırladım:\n\n"${draft}"`;
       }
 
-      card.classList.remove('hidden');
-      bar.style.width = '0%';
-      pct.textContent = '0%';
-
-      const steps = [
-        { p: 25, t: 'Ders programı belgesi yükleniyor...' },
-        { p: 60, t: 'Ders kodları, gün ve saatler eşleştiriliyor...' },
-        { p: 90, t: 'Haftalık program sisteme kaydediliyor...' },
-        { p: 100, t: 'Tamamlandı! Dersleriniz hazır.' }
-      ];
-
-      let idx = 0;
-      const timer = setInterval(() => {
-        if (idx < steps.length) {
-          bar.style.width = `${steps[idx].p}%`;
-          pct.textContent = `${steps[idx].p}%`;
-          txt.textContent = steps[idx].t;
-          idx++;
-        } else {
-          clearInterval(timer);
-          setTimeout(() => {
-            card.classList.add('hidden');
-            if (onComplete) onComplete();
-          }, 350);
-        }
-      }, 250);
-    },
-
-    // 4. "Örnek Programı Yükle" butonuna basıldığında hazır üniversite programını yükler
-    simulate(role) {
-      const sample = `
-        T.C. ÜNİVERSİTESİ HAFTALIK DERS PROGRAMI
-        Pazartesi 09:00 - 11:50 | BLM201 Veri Yapıları ve Algoritmalar | Amfi-1
-        Salı 10:00 - 12:50 | BLM203 Nesneye Yönelik Programlama | Lab-3
-        Çarşamba 13:00 - 15:50 | BLM305 Veritabanı Yönetim Sistemleri | D-204
-        Perşembe 09:00 - 11:50 | MAT205 Ayrık Matematik | Amfi-2
-        Cuma 10:00 - 12:50 | BLM311 Bilgisayar Ağları ve Güvenlik | D-105
-      `;
-
-      const prefix = role === 'instructor' ? 'instructor' : 'student';
-
-      this.runAnimation(prefix, () => {
-        const courses = this.parseSchedule(sample);
-        this.saveCoursesForRole(role, courses);
-        Toast.show('Program Yüklendi', `${courses.length} adet ders başarıyla sisteme aktarıldı.`, 'success');
-      });
-    },
-
-    // 5. Kullanıcının bilgisayarından/telefonundan seçtiği gerçek PDF'i işler
-    async process(file, role) {
-      if (!file) return;
-      const prefix = role === 'instructor' ? 'instructor' : 'student';
-
-      this.runAnimation(prefix, async () => {
-        try {
-          const raw = await this.extractTextFromFile(file);
-          const courses = this.parseSchedule(raw);
-
-          if (courses.length === 0) {
-            Toast.show('Ders Bulunamadı', 'Belge içinde gün, saat ve ders bilgisi tespit edilemedi. Lütfen geçerli bir PDF veya Excel (.xlsx/.csv) programı yükleyiniz.', 'warning');
-            return;
-          }
-
-          this.saveCoursesForRole(role, courses);
-          Toast.show('Program Yüklendi', `${courses.length} adet ders belgeden başarıyla sisteme aktarıldı.`, 'success');
-        } catch (err) {
-          console.error(err);
-          Toast.show('Hata', 'Belge okunurken bir hata oluştu.', 'danger');
-        }
-      });
-    },
-
-    // 6. Çıkarılan dersleri role göre State ve localStorage'a aktarır
-    saveCoursesForRole(role, newCourses) {
-      if (role === 'instructor') {
-        // Öğretmen ekranında dersleri sisteme ekle
-        const existingCodes = State.classes.map((c) => c.code.toUpperCase());
-        const merged = [...State.classes];
-
-        newCourses.forEach((c) => {
-          if (!existingCodes.includes(c.code.toUpperCase())) {
-            merged.push(c);
-          }
-        });
-
-        Storage.saveClasses(merged);
-        RealtimeSync.broadcast('CLASSES_UPDATED', merged);
-      } else if (role === 'student') {
-        // Öğrenci ekranında bu dersleri hem sisteme hem de öğrencinin kayıtlı derslerine ekle
-        const existingCodes = State.classes.map((c) => c.code.toUpperCase());
-        const mergedClasses = [...State.classes];
-
-        newCourses.forEach((c) => {
-          if (!existingCodes.includes(c.code.toUpperCase())) {
-            mergedClasses.push(c);
-          }
-        });
-
-        const newEnrollments = Array.from(
-          new Set([...State.studentEnrollments, ...newCourses.map((c) => c.code.toUpperCase())])
-        );
-
-        Storage.saveClasses(mergedClasses);
-        Storage.saveEnrollments(newEnrollments);
-        RealtimeSync.broadcast('CLASSES_UPDATED', mergedClasses);
+      // 5. Özet / Son duyurular
+      if (q.includes('özet') || q.includes('duyuru') || q.includes('bildirim') || q.includes('haber')) {
+        return this.summarizeNotices(State.notices, myAcks);
       }
 
-      // Arayüzdeki ders kutularını ve duyuru listesini hemen yenile
-      UI.renderAll();
+      return 'Şunları sorabilirsiniz: "Bugünkü derslerim neler?", "İptal olan ders var mı?", "Son duyuruları özetle", "Önemli duyurularım" veya "Duyuru taslağı oluştur".';
     }
   };
 
@@ -745,6 +463,7 @@
       this.bindPanelTabs();
       this.bindManualSchedules();
       this.bindAdminPanel();
+      this.bindAIFeatures();
       this.handleHashRouting();
       this.renderAll();
     },
@@ -1146,6 +865,7 @@
       this.renderStudentExistingDropdown();
       this.renderStudentCourses();
       this.renderStudentFeed();
+      this.renderStudentAISummary();
       this.renderAdminPanel();
       this.refreshModalContent();
     },
@@ -1179,6 +899,115 @@
           }
         });
       });
+    },
+
+    // Yapay Zekâ Asistanı, AI Duyuru Oluşturucu ve AI Özetleyici olaylarını bağlar
+    bindAIFeatures() {
+      const genBtn = document.getElementById('instructor-ai-generate-btn');
+      const keywordsInput = document.getElementById('instructor-ai-keywords');
+      const courseSelect = document.getElementById('instructor-course-select');
+      const noticeText = document.getElementById('instructor-notice-text');
+
+      if (genBtn && noticeText) {
+        genBtn.addEventListener('click', () => {
+          const keywords = keywordsInput ? keywordsInput.value.trim() : '';
+          const selectedCourse = courseSelect && courseSelect.value
+            ? State.classes.find((c) => c.id === courseSelect.value)
+            : null;
+          const courseName = selectedCourse ? selectedCourse.name : '';
+
+          const generated = KampusAI.generateAnnouncementDraft(keywords, courseName, State.selectedNoticeType);
+          noticeText.value = generated;
+          noticeText.focus();
+          Toast.show('AI Taslağı Hazır ✨', 'Duyuru metni yapay zekâ tarafından oluşturuldu.', 'success');
+        });
+      }
+
+      const refreshBtn = document.getElementById('student-ai-refresh-btn');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+          this.renderStudentAISummary();
+          Toast.show('AI Özeti Güncellendi ✨', 'Bildirimleriniz yeniden analiz edildi.', 'info');
+        });
+      }
+
+      const toggleBtn = document.getElementById('ai-assistant-toggle');
+      const panel = document.getElementById('ai-assistant-panel');
+      const closeBtn = document.getElementById('ai-assistant-close');
+      const chatForm = document.getElementById('ai-chat-form');
+      const chatInput = document.getElementById('ai-chat-input');
+      const chatMessages = document.getElementById('ai-chat-messages');
+
+      if (chatMessages && chatMessages.children.length === 0) {
+        this.appendAIChatMessage(
+          'bot',
+          'Merhaba! Ben KampüsAcil AI Asistan. Bugünkü derslerinizi, iptalleri veya duyuru özetini sorabilirsiniz.'
+        );
+      }
+
+      if (toggleBtn && panel) {
+        toggleBtn.addEventListener('click', () => {
+          const isHidden = panel.classList.toggle('hidden');
+          if (!isHidden && chatInput) chatInput.focus();
+        });
+      }
+
+      if (closeBtn && panel) {
+        closeBtn.addEventListener('click', () => panel.classList.add('hidden'));
+      }
+
+      const handlePrompt = (promptText) => {
+        const clean = (promptText || '').trim();
+        if (!clean) return;
+        this.appendAIChatMessage('user', clean);
+        const reply = KampusAI.answerQuestion(clean);
+        this.appendAIChatMessage('bot', reply);
+      };
+
+      document.querySelectorAll('.ai-chip-btn').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const promptText = chip.getAttribute('data-ai-prompt') || chip.textContent;
+          handlePrompt(promptText);
+        });
+      });
+
+      if (chatForm && chatInput) {
+        chatForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = chatInput.value.trim();
+          if (!text) return;
+          chatInput.value = '';
+          handlePrompt(text);
+        });
+      }
+    },
+
+    appendAIChatMessage(sender, text) {
+      const container = document.getElementById('ai-chat-messages');
+      if (!container) return;
+
+      const bubble = document.createElement('div');
+      bubble.className = `ai-msg ai-msg-${sender}`;
+      bubble.textContent = text;
+      container.appendChild(bubble);
+      container.scrollTop = container.scrollHeight;
+    },
+
+    renderStudentAISummary() {
+      const summaryEl = document.getElementById('student-ai-summary-text');
+      if (!summaryEl) return;
+
+      if (State.studentSchedule.length === 0) {
+        summaryEl.textContent = 'Henüz ders eklemediniz. "Dersleri Listele" sekmesinden derslerinizi eklediğinizde AI özetiniz otomatik oluşur.';
+        return;
+      }
+
+      const studentNames = State.studentSchedule.map((s) => (s.name || '').trim().toLocaleLowerCase('tr'));
+      const myNotices = State.notices.filter((n) =>
+        n.courseName && studentNames.includes(n.courseName.trim().toLocaleLowerCase('tr'))
+      );
+
+      summaryEl.textContent = KampusAI.summarizeNotices(myNotices, Storage.getMyAcks());
     },
 
     // Öğretmen ve Öğrencinin kendi haftalık ders programını tek seferde manuel oluşturmasını sağlar
